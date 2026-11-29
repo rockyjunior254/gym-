@@ -1,0 +1,200 @@
+{% extends 'member/layout.html' %}
+
+{% block page_title %}Reservation Receipt #{{ order.order_number }}{% endblock %}
+{% block page_subtitle %}Official Pro Shop reservation receipt and facility payment voucher{% endblock %}
+
+{% block member_content %}
+<div style="max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px;">
+
+  <!-- Action Bar (Hidden during printing) -->
+  <div class="no-print" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <a href="{{ url_for('member.store') }}" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px;">
+      <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+      <span>Back to Pro Shop</span>
+    </a>
+
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <button type="button" class="btn btn-secondary" onclick="window.print()" style="display: inline-flex; align-items: center; gap: 6px;">
+        <i data-lucide="printer" style="width: 15px; height: 15px;"></i>
+        <span>Print Receipt</span>
+      </button>
+
+      <a href="{{ url_for('member.store_receipt_pdf', order_id=order.id) }}" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px;">
+        <i data-lucide="download" style="width: 15px; height: 15px;"></i>
+        <span>Download PDF</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Printable Receipt Card -->
+  <div class="card receipt-card" style="padding: 40px; background: #FFFFFF; border-radius: 16px; border: 1px solid var(--border-line); box-shadow: 0 4px 20px rgba(0,0,0,0.06);">
+    
+    <!-- Receipt Header -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #F3E8FF; padding-bottom: 24px; margin-bottom: 24px;">
+      <div>
+        <div style="font-family: var(--font-heading); font-size: 1.6rem; font-weight: 800; color: var(--primary-plum); letter-spacing: -0.02em;">
+          STRAKLY GYM
+        </div>
+        <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px;">
+          Pro Shop Merchandise Reservation
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
+          Nairobi Athletics Hub &bull; Reception Desk
+        </div>
+      </div>
+
+      <div style="text-align: right;">
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Reservation Ref</div>
+        <div style="font-family: monospace; font-size: 1.3rem; font-weight: 800; color: var(--primary-plum); margin-top: 2px;">
+          #{{ order.order_number }}
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;">
+          Date: {{ order.created_at[:16].replace('T', ' ') if order.created_at else 'N/A' }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Status Banner: PAYMENT STATUS: UNPAID — PAY AT FACILITY -->
+    <div style="background: {{ '#DCFCE7' if order.effective_payment_status == 'paid' else '#FEF3C7' }}; border: 1.5px solid {{ '#BBF7D0' if order.effective_payment_status == 'paid' else '#FDE68A' }}; border-radius: 10px; padding: 14px 18px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <div>
+        <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: {{ '#166534' if order.effective_payment_status == 'paid' else '#92400E' }};">
+          Payment Status Notice
+        </div>
+        <div style="font-size: 1rem; font-weight: 800; color: {{ '#166534' if order.effective_payment_status == 'paid' else '#B45309' }}; margin-top: 2px;">
+          {% if order.effective_payment_status == 'paid' %}
+            PAYMENT STATUS: PAID AT FACILITY
+          {% else %}
+            PAYMENT STATUS: UNPAID — PAY AT FACILITY
+          {% endif %}
+        </div>
+      </div>
+      <span class="badge" style="background: {{ '#166534' if order.effective_payment_status == 'paid' else '#D97706' }}; color: #FFFFFF; font-weight: 800; padding: 6px 14px; font-size: 11px;">
+        {{ order.effective_collection_status|upper if order.effective_collection_status else 'AWAITING PICKUP' }}
+      </span>
+    </div>
+
+    <!-- Member Details & Expiry Grid -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 18px; background: #FAF5FF; border-radius: 12px; margin-bottom: 24px;">
+      <div>
+        <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Athlete / Member</div>
+        <div style="font-size: 1rem; font-weight: 800; color: var(--text-ink); margin-top: 2px;">
+          {{ order.profiles.full_name if order.profiles else 'Member' }}
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">
+          {{ order.profiles.email if order.profiles else '' }}
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Hold Expiration Window</div>
+        <div style="font-size: 0.95rem; font-weight: 800; color: {{ '#EF4444' if order.is_expired else 'var(--primary-plum)' }}; margin-top: 2px;">
+          {% if order.expires_at %}
+            {{ order.expires_at[:16].replace('T', ' ') }}
+          {% else %}
+            48 Hours from reservation
+          {% endif %}
+        </div>
+        <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px;">
+          {% if order.is_expired or order.effective_status == 'expired' %}
+            Reservation expired; stock returned to inventory.
+          {% else %}
+            Reserved stock held at front desk until expiration.
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Reserved Item Details Table -->
+    <div style="margin-bottom: 24px;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+        <thead>
+          <tr style="border-bottom: 2px solid var(--border-line); text-align: left; color: var(--text-secondary); font-size: 0.75rem; text-transform: uppercase;">
+            <th style="padding: 10px 0;">Item Description</th>
+            <th style="padding: 10px 0; text-align: center;">Size</th>
+            <th style="padding: 10px 0; text-align: center;">Qty</th>
+            <th style="padding: 10px 0; text-align: right;">Unit Price</th>
+            <th style="padding: 10px 0; text-align: right;">Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom: 1px solid var(--border-line);">
+            <td style="padding: 14px 0;">
+              <strong style="color: var(--text-ink); font-size: 0.95rem; display: block;">
+                {{ order.store_products.name if order.store_products else 'Pro Shop Merchandise' }}
+              </strong>
+              <span style="font-size: 0.75rem; color: var(--text-secondary);">
+                Category: {{ order.store_products.category if order.store_products else 'Merchandise' }}
+                {% if order.store_products and order.store_products.sku %} &bull; SKU: {{ order.store_products.sku }}{% endif %}
+              </span>
+            </td>
+            <td style="padding: 14px 0; text-align: center; font-weight: 600;">
+              {{ order.size or 'Standard' }}
+            </td>
+            <td style="padding: 14px 0; text-align: center; font-weight: 700;">
+              {{ order.quantity }}
+            </td>
+            <td style="padding: 14px 0; text-align: right; color: var(--text-secondary);">
+              KES {{ "{:,.0f}".format(order.unit_price|float) if order.unit_price else "{:,.0f}".format((order.total_price|float) / (order.quantity or 1)) }}
+            </td>
+            <td style="padding: 14px 0; text-align: right; font-weight: 800; color: var(--text-ink);">
+              KES {{ "{:,.0f}".format(order.total_price|float) if order.total_price else '0' }}
+            </td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="4" style="padding: 16px 0 0 0; text-align: right; font-size: 0.95rem; font-weight: 800; color: var(--text-ink);">
+              TOTAL PAYABLE AT FACILITY:
+            </td>
+            <td style="padding: 16px 0 0 0; text-align: right; font-size: 1.35rem; font-weight: 800; color: var(--primary-plum);">
+              KES {{ "{:,.0f}".format(order.total_price|float) if order.total_price else '0' }}
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <!-- Collection Instructions -->
+    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 16px 18px; margin-bottom: 24px;">
+      <div style="font-size: 0.8rem; font-weight: 800; color: var(--text-ink); text-transform: uppercase; margin-bottom: 6px;">
+        Reception Desk Payment &amp; Collection Instructions
+      </div>
+      <ol style="margin: 0; padding-left: 20px; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.55;">
+        <li>Present this reservation receipt (printed copy or on your mobile device) to the front desk reception staff.</li>
+        <li>Pay the total amount in <strong>physical cash</strong> or via the reception desk M-Pesa till.</li>
+        <li>Inspect your merchandise item upon handover before leaving the facility counter.</li>
+      </ol>
+    </div>
+
+    <!-- Footer Barcode / Verification -->
+    <div style="border-top: 1px dashed var(--border-line); padding-top: 18px; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-muted);">
+      <div>
+        Strakly Gym Management System &bull; Automated Reservation Receipt
+      </div>
+      <div style="font-family: monospace; font-size: 0.85rem; letter-spacing: 0.1em; color: var(--text-secondary);">
+        *{{ order.order_number }}*
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<style>
+@media print {
+  .no-print, header, nav, .sidebar, footer {
+    display: none !important;
+  }
+  body, main {
+    background: #FFFFFF !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .receipt-card {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+}
+</style>
+{% endblock %}

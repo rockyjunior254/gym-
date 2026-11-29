@@ -1,9 +1,11 @@
 import datetime
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
+import io
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify, send_file
 from app.services.auth_service import member_required
 from app.services.repository import GymRepository
 from app.services.supabase_client import db_service
 from app.services.audit_service import log_audit
+from app.services.pdf_service import generate_pro_shop_receipt_pdf, generate_equipment_reservation_pdf
 
 member_bp = Blueprint('member', __name__)
 
@@ -515,13 +517,59 @@ def reserve_gear():
     duration = int(request.form.get('duration_minutes', 60))
     notes = request.form.get('notes', '')
 
+    if not equipment_id:
+        flash('Please select a piece of equipment to reserve.', 'warning')
+        return redirect(url_for('member.gear'))
+
     try:
-        GymRepository.reserve_equipment(member_id, equipment_id, res_date, start_time, duration, notes)
+        res = GymRepository.reserve_equipment(member_id, equipment_id, res_date, start_time, duration, notes)
         log_audit(member_id, 'member', 'EQUIPMENT_RESERVE', 'equipment_reservations', equipment_id)
-        flash('Equipment reserved! Check in at the gear desk.', 'success')
+        flash('Equipment reservation submitted! Please note: Admin approval is required before checkout. Borrowing duration is standard 72 hours from the moment Admin issues the gear.', 'success')
+        if res and res.get('id'):
+            return redirect(url_for('member.gear_proof', reservation_id=res.get('id')))
     except Exception as e:
         flash(f"Error reserving equipment: {str(e)}", 'danger')
     return redirect(url_for('member.gear'))
+
+@member_bp.route('/gear/proof/<reservation_id>')
+def gear_proof(reservation_id):
+    member_id = session.get('user', {}).get('id')
+    res = GymRepository.get_equipment_reservation_by_id(reservation_id)
+    if not res:
+        flash('Reservation not found.', 'danger')
+        return redirect(url_for('member.gear'))
+    
+    # Check ownership
+    if res.get('member_id') != member_id and session.get('user', {}).get('role') != 'admin':
+        flash('Access denied: You can only view your own equipment vouchers.', 'danger')
+        return redirect(url_for('member.gear'))
+        
+    return render_template('member/gear_proof.html', reservation=res)
+
+@member_bp.route('/gear/proof/<reservation_id>/pdf')
+def gear_proof_pdf(reservation_id):
+    member_id = session.get('user', {}).get('id')
+    res = GymRepository.get_equipment_reservation_by_id(reservation_id)
+    if not res:
+        flash('Reservation not found.', 'danger')
+        return redirect(url_for('member.gear'))
+
+    if res.get('member_id') != member_id and session.get('user', {}).get('role') != 'admin':
+        flash('Access denied: You can only download your own equipment vouchers.', 'danger')
+        return redirect(url_for('member.gear'))
+
+    try:
+        pdf_bytes = generate_equipment_reservation_pdf(res)
+        filename = f"strakly_gear_voucher_{res.get('id', 'item')[:8]}.pdf"
+        return send_file(
+            io.BytesIO(pdf_bytes),
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name=filename
+        )
+    except Exception as e:
+        flash(f"Error generating PDF voucher: {str(e)}", 'danger')
+        return redirect(url_for('member.gear_proof', reservation_id=reservation_id))
 
 # =========================================================================
 # 12. STRAKLY MERCHANDISE STORE (STRICT CASH ON COLLECTION)
@@ -530,26 +578,78 @@ def reserve_gear():
 def store():
     member_id = session.get('user', {}).get('id')
     category = request.args.get('category')
+    # Run lazy expiry check
+    try:
+        GymRepository.check_and_expire_reservations()
+    except Exception:
+        pass
     products = GymRepository.get_store_products(category)
     orders = GymRepository.get_member_store_orders(member_id)
-    return render_template('member/store.html', products=products, orders=orders, active_cat=category)
+    expiry_hours = GymRepository.get_pro_shop_expiry_hours()
+    return render_template('member/store.html', products=products, orders=orders, active_cat=category, expiry_hours=expiry_hours)
 
 @member_bp.route('/store/order', methods=['POST'])
 def place_order():
     member_id = session.get('user', {}).get('id')
     product_id = request.form.get('product_id')
     quantity = int(request.form.get('quantity', 1))
-    size = request.form.get('selected_size', 'Standard')
+    size = request.form.get('selected_size') or request.form.get('size') or 'Standard'
     notes = request.form.get('pickup_notes', '')
+
+    if not product_id:
+        flash('Product selection is required.', 'warning')
+        return redirect(url_for('member.store'))
 
     try:
         order = GymRepository.place_store_order(member_id, product_id, quantity, size, notes)
         order_num = order.get('order_number') if order else 'STRK'
         log_audit(member_id, 'member', 'STORE_ORDER_PLACE', 'store_orders', order.get('id') if order else None)
-        flash(f'Order #{order_num} reserved! STRICT CASH ON COLLECTION: Please pay in cash at the gym reception upon collection.', 'success')
+        flash(f'Order #{order_num} reserved successfully! Please present your reservation confirmation and pay in cash/M-Pesa at the front desk upon collection.', 'success')
+        if order and order.get('id'):
+            return redirect(url_for('member.store_receipt', order_id=order.get('id')))
     except Exception as e:
         flash(f"Error placing order: {str(e)}", 'danger')
     return redirect(url_for('member.store'))
+
+@member_bp.route('/store/receipt/<order_id>')
+def store_receipt(order_id):
+    member_id = session.get('user', {}).get('id')
+    order = GymRepository.get_store_order_by_id(order_id)
+    if not order:
+        flash('Order reservation not found.', 'danger')
+        return redirect(url_for('member.store'))
+
+    if order.get('member_id') != member_id and session.get('user', {}).get('role') != 'admin':
+        flash('Access denied: You can only view your own receipts.', 'danger')
+        return redirect(url_for('member.store'))
+
+    return render_template('member/store_receipt.html', order=order)
+
+@member_bp.route('/store/receipt/<order_id>/pdf')
+def store_receipt_pdf(order_id):
+    member_id = session.get('user', {}).get('id')
+    order = GymRepository.get_store_order_by_id(order_id)
+    if not order:
+        flash('Order reservation not found.', 'danger')
+        return redirect(url_for('member.store'))
+
+    if order.get('member_id') != member_id and session.get('user', {}).get('role') != 'admin':
+        flash('Access denied: You can only download your own receipts.', 'danger')
+        return redirect(url_for('member.store'))
+
+    try:
+        pdf_bytes = generate_pro_shop_receipt_pdf(order)
+        order_num = order.get('order_number') or order.get('id', 'receipt')[:8]
+        filename = f"strakly_pro_shop_reservation_{order_num}.pdf"
+        return send_file(
+            io.BytesIO(pdf_bytes),
+            mimetype='application/pdf',
+            as_attachment=True,
+            download_name=filename
+        )
+    except Exception as e:
+        flash(f"Error generating PDF receipt: {str(e)}", 'danger')
+        return redirect(url_for('member.store_receipt', order_id=order_id))
 
 # =========================================================================
 # 13. GYM SERVICES

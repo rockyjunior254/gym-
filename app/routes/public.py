@@ -125,6 +125,10 @@ def login():
                 prof_res = db_service.get_table('profiles').select('*').eq('id', user_id).execute()
                 if prof_res.data:
                     profile = prof_res.data[0]
+                    if not profile.get('is_active', True) or profile.get('is_archived', False):
+                        flash('Your account has been deactivated or suspended. Please contact gym administration.', 'danger')
+                        return render_template('public/login.html', turnstile_site_key=turnstile_site_key, email=email)
+
                     session['user'] = {
                         'id': profile['id'],
                         'email': profile['email'],
@@ -143,7 +147,14 @@ def login():
                 else:
                     flash('User profile record not found. Please contact administration.', 'danger')
             except Exception as e:
-                flash(f"Authentication failed: {str(e)}", 'danger')
+                err_msg = str(e)
+                if 'Invalid login credentials' in err_msg or 'invalid_credentials' in err_msg:
+                    flash('Authentication failed: Invalid login credentials. Please verify your email and password.', 'danger')
+                elif 'Email not confirmed' in err_msg:
+                    flash('Authentication failed: Please confirm your email address before signing in.', 'warning')
+                else:
+                    flash(f"Authentication failed: {err_msg}", 'danger')
+                return render_template('public/login.html', turnstile_site_key=turnstile_site_key, email=email)
         else:
             # Supabase pending configuration helper mode: allow signing into demo roles for evaluation
             # as documented in Part 1.3 & 19.5
@@ -185,38 +196,21 @@ def register():
             flash('Please fill in all required fields.', 'warning')
             return render_template('public/register.html', plans=plans)
 
+        if len(password) < 6:
+            flash('Password must be at least 6 characters.', 'warning')
+            return render_template('public/register.html', plans=plans)
+
         if db_service.is_configured:
             try:
-                auth_res = db_service.client.auth.sign_up({'email': email, 'password': password})
-                user_id = auth_res.user.id
-                # Create profile strictly as member
-                db_service.get_table('profiles').insert({
-                    'id': user_id,
-                    'email': email,
-                    'full_name': full_name,
-                    'phone': phone,
-                    'role': 'member'
-                }).execute()
-
-                # Generate member number
-                import random
-                member_num = f"STK-M-{random.randint(10000, 99999)}"
-                db_service.get_table('member_details').insert({
-                    'id': user_id,
-                    'member_number': member_num
-                }).execute()
-
-                # Create pending subscription if plan selected
-                if plan_id:
-                    db_service.get_table('member_subscriptions').insert({
-                        'member_id': user_id,
-                        'plan_id': plan_id,
-                        'status': 'pending',
-                        'notes': 'Online registration awaiting cash payment verification'
-                    }).execute()
-
-                log_audit(user_id, 'member', 'MEMBER_REGISTER', 'profiles', user_id)
-                flash('Account created successfully! Please present your cash payment at the gym front-desk to activate your membership.', 'success')
+                user_rec = GymRepository.register_member_account(
+                    full_name=full_name,
+                    email=email,
+                    phone=phone,
+                    plan_id=plan_id,
+                    password=password
+                )
+                log_audit(user_rec['id'], 'member', 'MEMBER_REGISTER', 'profiles', user_rec['id'])
+                flash('Account created successfully! You can now log in with your email and password.', 'success')
                 return redirect(url_for('public.login'))
             except Exception as e:
                 flash(f"Registration error: {str(e)}", 'danger')

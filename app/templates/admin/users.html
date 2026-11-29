@@ -12,35 +12,89 @@
         Identity &bull; Access Control
       </div>
       <h1 style="font-family: var(--font-heading); font-size: 1.85rem; font-weight: 800; color: var(--text-ink); margin: 0; letter-spacing: -0.02em;">
-        Registered Accounts Directory
+        User Account Management
       </h1>
       <p style="margin: 4px 0 0; color: var(--text-secondary); font-size: 0.9rem;">
-        Manage platform access, role authorizations (Admin, Trainer, Member), account statuses, and member security.
+        Provision Supabase Auth accounts, maintain profile directories, assign roles, and administer security credentials.
       </p>
     </div>
     <div>
       <button class="btn btn-primary" onclick="openModal('addUserModal')" style="display: inline-flex; align-items: center; gap: 8px;">
-        <i data-lucide="user-plus" style="width: 15px; height: 15px;"></i>
-        <span>Add User Account</span>
+        <i data-lucide="user-plus" style="width: 16px; height: 16px;"></i>
+        <span>Add New User</span>
       </button>
     </div>
   </div>
 
+  <!-- KPI Summary Cards -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+    <div class="card" style="padding: 18px 20px; border-left: 4px solid var(--primary-plum); display: flex; align-items: center; gap: 16px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(74, 14, 78, 0.08); display: flex; align-items: center; justify-content: center; color: var(--primary-plum); flex-shrink: 0;">
+        <i data-lucide="users" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Total Users</div>
+        <div style="font-family: var(--font-heading); font-size: 1.65rem; font-weight: 800; color: var(--text-ink); line-height: 1.2;">{{ kpis.total }}</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding: 18px 20px; border-left: 4px solid #10B981; display: flex; align-items: center; gap: 16px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(16, 185, 129, 0.1); display: flex; align-items: center; justify-content: center; color: #10B981; flex-shrink: 0;">
+        <i data-lucide="user-check" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Active Accounts</div>
+        <div style="font-family: var(--font-heading); font-size: 1.65rem; font-weight: 800; color: var(--text-ink); line-height: 1.2;">{{ kpis.active }}</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding: 18px 20px; border-left: 4px solid #8B5CF6; display: flex; align-items: center; gap: 16px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(139, 92, 246, 0.1); display: flex; align-items: center; justify-content: center; color: #8B5CF6; flex-shrink: 0;">
+        <i data-lucide="shield" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Administrators</div>
+        <div style="font-family: var(--font-heading); font-size: 1.65rem; font-weight: 800; color: var(--text-ink); line-height: 1.2;">{{ kpis.admins }}</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding: 18px 20px; border-left: 4px solid #3B82F6; display: flex; align-items: center; gap: 16px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(59, 130, 246, 0.1); display: flex; align-items: center; justify-content: center; color: #3B82F6; flex-shrink: 0;">
+        <i data-lucide="award" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Trainers (Coaches)</div>
+        <div style="font-family: var(--font-heading); font-size: 1.65rem; font-weight: 800; color: var(--text-ink); line-height: 1.2;">{{ kpis.trainers }}</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding: 18px 20px; border-left: 4px solid #EC4899; display: flex; align-items: center; gap: 16px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(236, 72, 153, 0.1); display: flex; align-items: center; justify-content: center; color: #EC4899; flex-shrink: 0;">
+        <i data-lucide="dumbbell" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Trainees (Members)</div>
+        <div style="font-family: var(--font-heading); font-size: 1.65rem; font-weight: 800; color: var(--text-ink); line-height: 1.2;">{{ kpis.members }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- User Directory Table Card -->
   <div class="card" style="padding: 24px;">
     <!-- Directory Header & Filters -->
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
       <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; flex: 1;">
         <!-- Search -->
         <div style="position: relative; min-width: 260px; flex: 1; max-width: 360px;">
-          <input type="text" id="userSearchInput" class="form-control" placeholder="Search by name or email..." onkeyup="filterUserTable()" style="padding-left: 38px; height: 40px; font-size: 13px;">
+          <input type="text" id="userSearchInput" class="form-control" placeholder="Search by name, email, or phone..." onkeyup="filterUserTable()" style="padding-left: 38px; height: 40px; font-size: 13px;">
           <i data-lucide="search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-muted);"></i>
         </div>
 
         <!-- Role Filter -->
         <select id="userRoleFilter" class="form-control" onchange="filterUserTable()" style="width: auto; height: 40px; font-size: 13px;">
           <option value="">All Roles</option>
-          <option value="member">Members</option>
-          <option value="trainer">Trainers</option>
+          <option value="member">Trainees (Members)</option>
+          <option value="trainer">Trainers (Coaches)</option>
           <option value="admin">Administrators</option>
         </select>
 
@@ -52,7 +106,7 @@
         </select>
       </div>
 
-      <span class="badge badge-plum" id="userCountBadge">{{ users|length }} Registered Accounts</span>
+      <span class="badge badge-plum" id="userCountBadge">{{ users|length }} Total Accounts</span>
     </div>
 
     {% if users %}
@@ -61,20 +115,19 @@
           <thead>
             <tr>
               <th>User Identity</th>
-              <th>Email Address</th>
+              <th>Contact Info</th>
               <th>Role</th>
-              <th>Status</th>
+              <th>Account Status</th>
               <th>Joined Date</th>
-              <th>Last Active</th>
               <th style="text-align: right;">Actions</th>
             </tr>
           </thead>
           <tbody>
             {% for u in users %}
-              <tr data-name="{{ u.full_name|lower }}" data-email="{{ u.email|lower }}" data-role="{{ u.role }}" data-status="{{ 'active' if u.is_active else 'suspended' }}">
+              <tr data-name="{{ u.full_name|lower }}" data-email="{{ u.email|lower }}" data-phone="{{ (u.phone or '')|lower }}" data-role="{{ u.role }}" data-status="{{ 'active' if u.is_active else 'suspended' }}">
                 <td>
                   <div style="display: flex; align-items: center; gap: 12px;">
-                    <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--bg-secondary); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: 800; color: var(--primary-plum); flex-shrink: 0; overflow: hidden;">
+                    <div style="width: 40px; height: 40px; border-radius: 50%; background: #F3E8FF; border: 1.5px solid #E9D5FF; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: 800; color: var(--primary-plum); flex-shrink: 0; overflow: hidden;">
                       {% if u.avatar_url and not 'avatar-default' in u.avatar_url %}
                         <img src="{{ u.avatar_url }}" alt="{{ u.full_name }}" style="width: 100%; height: 100%; object-fit: cover;">
                       {% else %}
@@ -84,33 +137,41 @@
                     <div>
                       <strong style="color: var(--text-ink); font-size: 0.92rem; display: block;">{{ u.full_name }}</strong>
                       <div style="display: flex; align-items: center; gap: 6px; margin-top: 2px;">
-                        <span style="font-size: 0.75rem; color: var(--text-muted); font-family: monospace;">{{ u.id[:8] }}...</span>
+                        <span style="font-size: 0.72rem; color: var(--text-muted); font-family: monospace;">UUID: {{ u.id[:8] }}...</span>
                         {% if u.id == session.user.id %}
-                          <span class="badge badge-lavender" style="font-size: 0.65rem; padding: 2px 6px;">YOU</span>
+                          <span class="badge badge-lavender" style="font-size: 0.65rem; padding: 2px 6px; font-weight: 700;">YOU</span>
                         {% endif %}
                       </div>
                     </div>
                   </div>
                 </td>
-                <td style="color: var(--text-secondary); font-size: 0.88rem;">{{ u.email }}</td>
+                <td>
+                  <div style="color: var(--text-ink); font-size: 0.88rem; font-weight: 500;">{{ u.email }}</div>
+                  <div style="color: var(--text-secondary); font-size: 0.78rem; margin-top: 2px;">{{ u.phone or 'No phone recorded' }}</div>
+                </td>
                 <td>
                   {% if u.role == 'admin' %}
-                    <span class="badge badge-plum">Administrator</span>
+                    <span class="badge badge-plum" style="font-weight: 700;">Administrator</span>
                   {% elif u.role == 'trainer' %}
-                    <span class="badge badge-lavender">Trainer</span>
+                    <span class="badge badge-lavender" style="font-weight: 700;">Trainer</span>
                   {% else %}
-                    <span class="badge badge-neutral">Member</span>
+                    <span class="badge badge-neutral" style="font-weight: 600;">Trainee</span>
                   {% endif %}
                 </td>
                 <td>
                   {% if u.is_active %}
-                    <span class="badge badge-success">Active</span>
+                    <span class="badge badge-success" style="display: inline-flex; align-items: center; gap: 4px;">
+                      <span style="width: 6px; height: 6px; border-radius: 50%; background: #10B981;"></span>
+                      Active
+                    </span>
                   {% else %}
-                    <span class="badge badge-danger">Suspended</span>
+                    <span class="badge badge-danger" style="display: inline-flex; align-items: center; gap: 4px;">
+                      <span style="width: 6px; height: 6px; border-radius: 50%; background: #EF4444;"></span>
+                      Suspended
+                    </span>
                   {% endif %}
                 </td>
                 <td style="color: var(--text-secondary); font-size: 0.82rem;">{{ u.created_at[:10] if u.created_at else 'N/A' }}</td>
-                <td style="color: var(--text-secondary); font-size: 0.82rem;">{{ u.updated_at[:10] if u.updated_at else 'Recent' }}</td>
                 <td style="text-align: right;">
                   <div class="table-action-menu">
                     <button type="button" class="table-action-btn" onclick="toggleTableActionMenu(this)" title="Account Actions">
@@ -120,18 +181,19 @@
                       {% if u.role == 'member' %}
                         <a href="{{ url_for('admin.member_detail', member_id=u.id) }}" class="table-dropdown-item">
                           <i data-lucide="user" style="width: 14px; height: 14px;"></i>
-                          <span>View Profile</span>
+                          <span>View Athlete Profile</span>
                         </a>
                       {% elif u.role == 'trainer' %}
                         <a href="{{ url_for('public.trainer_detail', trainer_id=u.id) }}" class="table-dropdown-item">
                           <i data-lucide="user-check" style="width: 14px; height: 14px;"></i>
-                          <span>View Profile</span>
+                          <span>View Trainer Profile</span>
                         </a>
                       {% endif %}
 
                       <button type="button" class="table-dropdown-item"
                               data-id="{{ u.id }}"
                               data-name="{{ u.full_name }}"
+                              data-email="{{ u.email }}"
                               data-phone="{{ u.phone or '' }}"
                               data-role="{{ u.role }}"
                               onclick="openEditUserModal(this)">
@@ -143,9 +205,9 @@
                               data-id="{{ u.id }}"
                               data-name="{{ u.full_name }}"
                               data-email="{{ u.email }}"
-                              onclick="openResetPasswordModal(this)">
+                              onclick="openChangePasswordModal(this)">
                         <i data-lucide="key" style="width: 14px; height: 14px;"></i>
-                        <span>Reset Password</span>
+                        <span>Change Password</span>
                       </button>
 
                       {% if u.id != session.user.id %}
@@ -153,23 +215,25 @@
                           <input type="hidden" name="is_active" value="{{ 'false' if u.is_active else 'true' }}">
                           {% if u.is_active %}
                             <button type="submit" class="table-dropdown-item" onclick="return confirm('Suspend user access for {{ u.full_name }}?');">
-                              <i data-lucide="pause-circle" style="width: 14px; height: 14px; color: var(--color-warning);"></i>
-                              <span>Suspend Account</span>
+                              <i data-lucide="pause-circle" style="width: 14px; height: 14px; color: #D97706;"></i>
+                              <span>Suspend Access</span>
                             </button>
                           {% else %}
                             <button type="submit" class="table-dropdown-item">
-                              <i data-lucide="play-circle" style="width: 14px; height: 14px; color: var(--color-success);"></i>
-                              <span>Reactivate Account</span>
+                              <i data-lucide="play-circle" style="width: 14px; height: 14px; color: #10B981;"></i>
+                              <span>Reactivate Access</span>
                             </button>
                           {% endif %}
                         </form>
 
-                        <form method="POST" action="{{ url_for('admin.delete_user', user_id=u.id) }}" onsubmit="return confirm('Archive user {{ u.full_name }}? Historical financial and training records will be preserved.');" style="margin: 0;">
-                          <button type="submit" class="table-dropdown-item danger">
-                            <i data-lucide="archive" style="width: 14px; height: 14px;"></i>
-                            <span>Archive User</span>
-                          </button>
-                        </form>
+                        <button type="button" class="table-dropdown-item danger"
+                                data-id="{{ u.id }}"
+                                data-name="{{ u.full_name }}"
+                                data-email="{{ u.email }}"
+                                onclick="openDeleteUserModal(this)">
+                          <i data-lucide="trash-2" style="width: 14px; height: 14px; color: #EF4444;"></i>
+                          <span style="color: #EF4444;">Delete Account</span>
+                        </button>
                       {% endif %}
                     </div>
                   </div>
@@ -185,7 +249,7 @@
           <i data-lucide="users" style="width: 48px; height: 48px;"></i>
         </div>
         <h3>No User Accounts Found</h3>
-        <p>Users register through the public registration interface or administrator invites.</p>
+        <p>No user accounts have been registered or found in the database directory.</p>
       </div>
     {% endif %}
   </div>
@@ -194,34 +258,25 @@
 
 <!-- Modal: Add User -->
 <div id="addUserModal" class="modal-overlay">
-  <div class="modal-box">
+  <div class="modal-box" style="max-width: 560px;">
     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; border-bottom: 1px solid var(--border-line); padding-bottom: 14px;">
       <div>
         <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--text-ink);">Create User Account</h3>
-        <p style="margin: 4px 0 0; font-size: 0.82rem; color: var(--text-secondary);">Provision new account credentials and assign role permissions</p>
+        <p style="margin: 4px 0 0; font-size: 0.82rem; color: var(--text-secondary);">Provisions a real Supabase Auth identity and public profile record</p>
       </div>
       <button type="button" onclick="closeModal('addUserModal')" style="background: transparent; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
     </div>
-    <form method="POST" action="{{ url_for('admin.users') }}">
+    <form id="addUserForm" method="POST" action="{{ url_for('admin.users') }}" onsubmit="return validateAddUserForm()">
       <div style="display: flex; flex-direction: column; gap: 16px;">
         <div class="form-group">
           <label class="form-label" for="u_full_name">Full Legal Name *</label>
-          <input type="text" id="u_full_name" name="full_name" class="form-control" placeholder="e.g. Oliver Bennett" required>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="u_email">Email Address *</label>
-          <input type="email" id="u_email" name="email" class="form-control" placeholder="user@strakly.com" required>
+          <input type="text" id="u_full_name" name="full_name" class="form-control" placeholder="e.g. Victor Ochieng" required>
         </div>
 
         <div class="grid-2">
           <div class="form-group">
-            <label class="form-label" for="u_role">Account Role *</label>
-            <select id="u_role" name="role" class="form-control" required>
-              <option value="member" selected>Member (Athlete)</option>
-              <option value="trainer">Trainer (Coach)</option>
-              <option value="admin">Administrator</option>
-            </select>
+            <label class="form-label" for="u_email">Email Address *</label>
+            <input type="email" id="u_email" name="email" class="form-control" placeholder="victor@strakly.com" required>
           </div>
 
           <div class="form-group">
@@ -229,10 +284,49 @@
             <input type="tel" id="u_phone" name="phone" class="form-control" placeholder="+254 700 000 000">
           </div>
         </div>
+
+        <div class="form-group">
+          <label class="form-label" for="u_role">Account Role *</label>
+          <select id="u_role" name="role" class="form-control" required>
+            <option value="member" selected>Trainee (Athlete / Member)</option>
+            <option value="trainer">Trainer (Coach)</option>
+            <option value="admin">Administrator (Full Access)</option>
+          </select>
+          <span style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px; display: block;">
+            Role permissions are enforced server-side and recorded directly in Supabase.
+          </span>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="u_password">Password *</label>
+            <div style="position: relative;">
+              <input type="password" id="u_password" name="password" class="form-control" placeholder="Min. 8 characters" required minlength="8" style="padding-right: 40px;">
+              <button type="button" onclick="togglePasswordVisibility('u_password', this)" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted);">
+                <i data-lucide="eye" style="width: 16px; height: 16px;"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="u_confirm_password">Confirm Password *</label>
+            <div style="position: relative;">
+              <input type="password" id="u_confirm_password" name="confirm_password" class="form-control" placeholder="Repeat password" required minlength="8" style="padding-right: 40px;">
+              <button type="button" onclick="togglePasswordVisibility('u_confirm_password', this)" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted);">
+                <i data-lucide="eye" style="width: 16px; height: 16px;"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="add_password_error" style="color: #EF4444; font-size: 0.78rem; display: none;"></div>
       </div>
+
       <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--border-line); padding-top: 16px;">
         <button type="button" class="btn btn-secondary" onclick="closeModal('addUserModal')">Cancel</button>
-        <button type="submit" class="btn btn-primary">Create Account</button>
+        <button type="submit" id="addUserSubmitBtn" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px;">
+          <i data-lucide="user-check" style="width: 15px; height: 15px;"></i>
+          <span>Create User Account</span>
+        </button>
       </div>
     </form>
   </div>
@@ -240,26 +334,34 @@
 
 <!-- Modal: Edit User -->
 <div id="editUserModal" class="modal-overlay">
-  <div class="modal-box">
+  <div class="modal-box" style="max-width: 520px;">
     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; border-bottom: 1px solid var(--border-line); padding-bottom: 14px;">
       <div>
         <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--text-ink);">Edit User Account</h3>
-        <p style="margin: 4px 0 0; font-size: 0.82rem; color: var(--text-secondary);">Update user profile details and role assignment</p>
+        <p style="margin: 4px 0 0; font-size: 0.82rem; color: var(--text-secondary);">Update user profile, email contact, and system role</p>
       </div>
       <button type="button" onclick="closeModal('editUserModal')" style="background: transparent; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
     </div>
     <form id="editUserForm" method="POST" action="">
       <div style="display: flex; flex-direction: column; gap: 16px;">
         <div class="form-group">
-          <label class="form-label" for="edit_u_name">Full Name *</label>
+          <label class="form-label" for="edit_u_name">Full Legal Name *</label>
           <input type="text" id="edit_u_name" name="full_name" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="edit_u_email">Email Address *</label>
+          <input type="email" id="edit_u_email" name="email" class="form-control" required>
+          <span style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px; display: block;">
+            Updating the email address updates both Supabase Auth and the member profile.
+          </span>
         </div>
 
         <div class="grid-2">
           <div class="form-group">
             <label class="form-label" for="edit_u_role">Account Role *</label>
             <select id="edit_u_role" name="role" class="form-control" required>
-              <option value="member">Member (Athlete)</option>
+              <option value="member">Trainee (Athlete)</option>
               <option value="trainer">Trainer (Coach)</option>
               <option value="admin">Administrator</option>
             </select>
@@ -279,41 +381,83 @@
   </div>
 </div>
 
-<!-- Modal: Reset Password -->
-<div id="resetPasswordModal" class="modal-overlay">
-  <div class="modal-box">
+<!-- Modal: Change Password -->
+<div id="changePasswordModal" class="modal-overlay">
+  <div class="modal-box" style="max-width: 480px;">
     <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; border-bottom: 1px solid var(--border-line); padding-bottom: 14px;">
       <div>
-        <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--text-ink);">Reset User Password</h3>
-        <p style="margin: 4px 0 0; font-size: 0.82rem; color: var(--text-secondary);">Authorized credential update for <strong id="reset_user_label" style="color: var(--primary-plum);"></strong></p>
+        <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--text-ink);">Change User Password</h3>
+        <p style="margin: 4px 0 0; font-size: 0.82rem; color: var(--text-secondary);">Direct credential reset for <strong id="reset_user_label" style="color: var(--primary-plum);"></strong></p>
       </div>
-      <button type="button" onclick="closeModal('resetPasswordModal')" style="background: transparent; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+      <button type="button" onclick="closeModal('changePasswordModal')" style="background: transparent; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
     </div>
-    <form id="resetPasswordForm" method="POST" action="">
+    <form id="changePasswordForm" method="POST" action="" onsubmit="return validateChangePasswordForm()">
       <div style="display: flex; flex-direction: column; gap: 16px;">
         <div class="form-group">
-          <label class="form-label">Reset Method</label>
-          <div style="display: flex; gap: 12px; flex-direction: column;">
-            <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer;">
-              <input type="radio" name="reset_action" value="temporary" checked onchange="toggleResetFields(this.value)" style="accent-color: var(--primary-plum);">
-              <span>Set Secure Temporary Password</span>
-            </label>
-            <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; cursor: pointer;">
-              <input type="radio" name="reset_action" value="email" onchange="toggleResetFields(this.value)" style="accent-color: var(--primary-plum);">
-              <span>Send Supabase Password Reset Email</span>
-            </label>
+          <label class="form-label" for="modal_new_password">New Password *</label>
+          <div style="position: relative;">
+            <input type="password" id="modal_new_password" name="new_password" class="form-control" placeholder="Min. 8 characters" required minlength="8" style="padding-right: 40px;">
+            <button type="button" onclick="togglePasswordVisibility('modal_new_password', this)" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted);">
+              <i data-lucide="eye" style="width: 16px; height: 16px;"></i>
+            </button>
           </div>
         </div>
 
-        <div id="tempPasswordFieldGroup" class="form-group">
-          <label class="form-label" for="reset_new_password">Temporary Password (Minimum 8 chars) *</label>
-          <input type="text" id="reset_new_password" name="new_password" class="form-control" placeholder="e.g. StraklyPass2026!">
-          <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; display: block;">Provide this credential securely to the user. Plaintext passwords are not logged or stored.</span>
+        <div class="form-group">
+          <label class="form-label" for="modal_confirm_password">Confirm New Password *</label>
+          <div style="position: relative;">
+            <input type="password" id="modal_confirm_password" name="confirm_password" class="form-control" placeholder="Repeat new password" required minlength="8" style="padding-right: 40px;">
+            <button type="button" onclick="togglePasswordVisibility('modal_confirm_password', this)" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted);">
+              <i data-lucide="eye" style="width: 16px; height: 16px;"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="change_password_error" style="color: #EF4444; font-size: 0.78rem; display: none;"></div>
+
+        <div style="background: rgba(74, 14, 78, 0.05); border-left: 3px solid var(--primary-plum); padding: 10px 12px; border-radius: 6px; font-size: 0.78rem; color: var(--text-secondary); line-height: 1.4;">
+          <strong>Security Notice:</strong> The password will be updated directly in Supabase Auth. The user will immediately be able to sign in using these new credentials. Plaintext passwords are not logged or stored.
         </div>
       </div>
       <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--border-line); padding-top: 16px;">
-        <button type="button" class="btn btn-secondary" onclick="closeModal('resetPasswordModal')">Cancel</button>
-        <button type="submit" class="btn btn-primary">Execute Reset</button>
+        <button type="button" class="btn btn-secondary" onclick="closeModal('changePasswordModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update Password</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Delete User Confirmation -->
+<div id="deleteUserModal" class="modal-overlay">
+  <div class="modal-box" style="max-width: 480px;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; border-bottom: 1px solid var(--border-line); padding-bottom: 14px;">
+      <div>
+        <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #EF4444; display: flex; align-items: center; gap: 8px;">
+          <i data-lucide="alert-triangle" style="width: 20px; height: 20px;"></i>
+          Delete User Account
+        </h3>
+        <p style="margin: 4px 0 0; font-size: 0.82rem; color: var(--text-secondary);">Permanent account removal with safe historical data retention</p>
+      </div>
+      <button type="button" onclick="closeModal('deleteUserModal')" style="background: transparent; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+    </div>
+    <form id="deleteUserForm" method="POST" action="">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <div style="background: #FFF1F2; border: 1px solid #FECDD3; border-radius: 8px; padding: 14px 16px; color: #9F1239;">
+          <div style="font-weight: 800; font-size: 0.92rem; margin-bottom: 4px;">Caution: Irreversible Action</div>
+          <div style="font-size: 0.82rem; line-height: 1.45;">
+            You are about to permanently remove the user credentials and active profile for:
+          </div>
+          <div style="margin-top: 8px; font-weight: 700; font-size: 0.9rem;">
+            <span id="delete_target_name" style="color: #881337;"></span> &bull; <span id="delete_target_email" style="font-weight: 600; font-size: 0.82rem;"></span>
+          </div>
+        </div>
+        <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0; line-height: 1.45;">
+          <strong>Data Retention Policy:</strong> The user's Supabase Auth credentials and public profile will be permanently deleted. Historical financial payments, cash receipts, and completed attendance sessions are preserved for audit and accounting compliance.
+        </p>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--border-line); padding-top: 16px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('deleteUserModal')">Cancel</button>
+        <button type="submit" class="btn btn-danger" style="background: #EF4444; color: #FFFFFF; font-weight: 700;">Permanently Delete</button>
       </div>
     </form>
   </div>
@@ -331,10 +475,11 @@ function filterUserTable() {
   rows.forEach(row => {
     const name = row.getAttribute('data-name') || '';
     const email = row.getAttribute('data-email') || '';
+    const phone = row.getAttribute('data-phone') || '';
     const rRole = row.getAttribute('data-role') || '';
     const rStatus = row.getAttribute('data-status') || '';
 
-    const matchesQuery = !query || name.includes(query) || email.includes(query);
+    const matchesQuery = !query || name.includes(query) || email.includes(query) || phone.includes(query);
     const matchesRole = !role || rRole === role;
     const matchesStatus = !status || rStatus === status;
 
@@ -356,38 +501,81 @@ function openEditUserModal(btn) {
   const form = document.getElementById('editUserForm');
   form.action = '/admin/users/edit/' + btn.dataset.id;
   document.getElementById('edit_u_name').value = btn.dataset.name || '';
+  document.getElementById('edit_u_email').value = btn.dataset.email || '';
   document.getElementById('edit_u_phone').value = btn.dataset.phone || '';
   document.getElementById('edit_u_role').value = btn.dataset.role || 'member';
   openModal('editUserModal');
 }
 
-function openResetPasswordModal(btn) {
-  const form = document.getElementById('resetPasswordForm');
+function openChangePasswordModal(btn) {
+  const form = document.getElementById('changePasswordForm');
   form.action = '/admin/users/reset-password/' + btn.dataset.id;
   document.getElementById('reset_user_label').textContent = `${btn.dataset.name} (${btn.dataset.email})`;
-  document.getElementById('reset_new_password').value = '';
-  openModal('resetPasswordModal');
+  document.getElementById('modal_new_password').value = '';
+  document.getElementById('modal_confirm_password').value = '';
+  document.getElementById('change_password_error').style.display = 'none';
+  openModal('changePasswordModal');
 }
 
-function toggleResetFields(action) {
-  const grp = document.getElementById('tempPasswordFieldGroup');
-  const input = document.getElementById('reset_new_password');
-  if (action === 'email') {
-    grp.style.display = 'none';
-    input.required = false;
-  } else {
-    grp.style.display = 'block';
-    input.required = true;
+function openDeleteUserModal(btn) {
+  const form = document.getElementById('deleteUserForm');
+  form.action = '/admin/users/delete/' + btn.dataset.id;
+  document.getElementById('delete_target_name').textContent = btn.dataset.name || 'User';
+  document.getElementById('delete_target_email').textContent = btn.dataset.email || '';
+  openModal('deleteUserModal');
+}
+
+function togglePasswordVisibility(inputId, btn) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const isPassword = input.type === 'password';
+  input.type = isPassword ? 'text' : 'password';
+  const icon = btn.querySelector('i');
+  if (icon) {
+    icon.setAttribute('data-lucide', isPassword ? 'eye-off' : 'eye');
+    lucide.createIcons();
   }
 }
 
-function openEditUserModal(btn) {
-  const form = document.getElementById('editUserForm');
-  form.action = '/admin/users/edit/' + btn.dataset.id;
-  document.getElementById('edit_u_name').value = btn.dataset.name || '';
-  document.getElementById('edit_u_phone').value = btn.dataset.phone || '';
-  document.getElementById('edit_u_role').value = btn.dataset.role || 'member';
-  openModal('editUserModal');
+function validateAddUserForm() {
+  const pwd = document.getElementById('u_password').value;
+  const confirmPwd = document.getElementById('u_confirm_password').value;
+  const errDiv = document.getElementById('add_password_error');
+
+  if (pwd.length < 8) {
+    errDiv.textContent = 'Password must be at least 8 characters long.';
+    errDiv.style.display = 'block';
+    return false;
+  }
+  if (pwd !== confirmPwd) {
+    errDiv.textContent = 'Passwords do not match.';
+    errDiv.style.display = 'block';
+    return false;
+  }
+  errDiv.style.display = 'none';
+  const btn = document.getElementById('addUserSubmitBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<i data-lucide="loader-2" style="width:15px;height:15px;animation:spin 1s linear infinite;"></i> Creating Account...';
+  return true;
+}
+
+function validateChangePasswordForm() {
+  const pwd = document.getElementById('modal_new_password').value;
+  const confirmPwd = document.getElementById('modal_confirm_password').value;
+  const errDiv = document.getElementById('change_password_error');
+
+  if (pwd.length < 8) {
+    errDiv.textContent = 'Password must be at least 8 characters long.';
+    errDiv.style.display = 'block';
+    return false;
+  }
+  if (pwd !== confirmPwd) {
+    errDiv.textContent = 'Passwords do not match.';
+    errDiv.style.display = 'block';
+    return false;
+  }
+  errDiv.style.display = 'none';
+  return true;
 }
 </script>
 {% endblock %}

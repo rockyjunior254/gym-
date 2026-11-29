@@ -1,0 +1,177 @@
+{% extends 'member/layout.html' %}
+
+{% block page_title %}Equipment Borrowing Voucher #{{ reservation.id[:8] }}{% endblock %}
+{% block page_subtitle %}Official gym equipment checkout voucher and return schedule{% endblock %}
+
+{% block member_content %}
+<div style="max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px;">
+
+  <!-- Action Bar (Hidden during printing) -->
+  <div class="no-print" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <a href="{{ url_for('member.gear') }}" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 6px;">
+      <i data-lucide="arrow-left" style="width: 15px; height: 15px;"></i>
+      <span>Back to Equipment</span>
+    </a>
+
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <button type="button" class="btn btn-secondary" onclick="window.print()" style="display: inline-flex; align-items: center; gap: 6px;">
+        <i data-lucide="printer" style="width: 15px; height: 15px;"></i>
+        <span>Print Voucher</span>
+      </button>
+
+      <a href="{{ url_for('member.gear_proof_pdf', reservation_id=reservation.id) }}" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px;">
+        <i data-lucide="download" style="width: 15px; height: 15px;"></i>
+        <span>Download PDF</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Printable Voucher Card -->
+  <div class="card voucher-card" style="padding: 40px; background: #FFFFFF; border-radius: 16px; border: 1px solid var(--border-line); box-shadow: 0 4px 20px rgba(0,0,0,0.06);">
+    
+    <!-- Header -->
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #F3E8FF; padding-bottom: 24px; margin-bottom: 24px;">
+      <div>
+        <div style="font-family: var(--font-heading); font-size: 1.6rem; font-weight: 800; color: var(--primary-plum); letter-spacing: -0.02em;">
+          STRAKLY GYM
+        </div>
+        <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px;">
+          Equipment Borrowing Voucher &bull; Standard 72-Hour Loan
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">
+          Athletics Gear Pavilion &bull; Equipment Desk
+        </div>
+      </div>
+
+      <div style="text-align: right;">
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Voucher Reference</div>
+        <div style="font-family: monospace; font-size: 1.3rem; font-weight: 800; color: var(--primary-plum); margin-top: 2px;">
+          #{{ reservation.id[:8].upper() }}
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;">
+          Requested: {{ reservation.created_at[:16].replace('T', ' ') if reservation.created_at else (reservation.reservation_date or 'N/A') }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Status Banner -->
+    <div style="background: {{ '#DCFCE7' if reservation.effective_status == 'issued' else ('#FEF3C7' if reservation.effective_status in ['pending', 'pending_approval'] else '#FAF5FF') }}; border: 1.5px solid {{ '#BBF7D0' if reservation.effective_status == 'issued' else ('#FDE68A' if reservation.effective_status in ['pending', 'pending_approval'] else '#E9D5FF') }}; border-radius: 10px; padding: 14px 18px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <div>
+        <div style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: {{ '#166534' if reservation.effective_status == 'issued' else ('#92400E' if reservation.effective_status in ['pending', 'pending_approval'] else 'var(--primary-plum)') }};">
+          Approval &amp; Borrowing Status
+        </div>
+        <div style="font-size: 1rem; font-weight: 800; color: {{ '#166534' if reservation.effective_status == 'issued' else ('#B45309' if reservation.effective_status in ['pending', 'pending_approval'] else 'var(--primary-plum)') }}; margin-top: 2px;">
+          {% if reservation.effective_status in ['pending', 'pending_approval'] %}
+            STATUS: PENDING ADMIN APPROVAL
+          {% elif reservation.effective_status == 'approved' %}
+            STATUS: APPROVED &bull; READY FOR DESK PICKUP
+          {% elif reservation.effective_status == 'issued' %}
+            STATUS: ISSUED &bull; ACTIVE 72-HOUR BORROWING PERIOD
+          {% elif reservation.effective_status == 'overdue' or reservation.is_overdue %}
+            STATUS: OVERDUE FOR RETURN
+          {% elif reservation.effective_status == 'returned' %}
+            STATUS: RETURNED &amp; INSPECTED
+          {% else %}
+            STATUS: {{ reservation.effective_status|upper }}
+          {% endif %}
+        </div>
+      </div>
+      <span class="badge badge-plum" style="font-weight: 800; padding: 6px 14px; font-size: 11px;">
+        72-HOUR LOAN
+      </span>
+    </div>
+
+    <!-- Athlete & Equipment Info Grid -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 18px; background: #FAF5FF; border-radius: 12px; margin-bottom: 24px;">
+      <div>
+        <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Athlete / Member</div>
+        <div style="font-size: 1rem; font-weight: 800; color: var(--text-ink); margin-top: 2px;">
+          {{ reservation.profiles.full_name if reservation.profiles else 'Athlete' }}
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">
+          {{ reservation.profiles.email if reservation.profiles else '' }}
+        </div>
+      </div>
+
+      <div>
+        <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Equipment Asset</div>
+        <div style="font-size: 1rem; font-weight: 800; color: var(--text-ink); margin-top: 2px;">
+          {{ reservation.gym_equipment.name if reservation.gym_equipment else 'Specialty Equipment' }}
+        </div>
+        <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">
+          Category: {{ reservation.gym_equipment.category if reservation.gym_equipment else 'Training Gear' }}
+        </div>
+      </div>
+    </div>
+
+    <!-- 72-Hour Borrowing Timeline -->
+    <div style="border: 1px solid var(--border-line); border-radius: 12px; padding: 18px; margin-bottom: 24px;">
+      <div style="font-size: 0.8rem; font-weight: 800; color: var(--text-ink); text-transform: uppercase; margin-bottom: 12px;">
+        Standard Borrowing Schedule
+      </div>
+      
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        <div style="border-left: 3px solid #10B981; padding-left: 12px;">
+          <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Issued Date &amp; Time</div>
+          <div style="font-size: 0.95rem; font-weight: 800; color: var(--text-ink); margin-top: 2px;">
+            {{ reservation.issued_at[:16].replace('T', ' ') if reservation.issued_at else 'Pending Handover' }}
+          </div>
+          <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">Staff checkout timestamp</div>
+        </div>
+
+        <div style="border-left: 3px solid {{ '#EF4444' if reservation.is_overdue else 'var(--primary-plum)' }}; padding-left: 12px;">
+          <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Return Deadline (72h Strict)</div>
+          <div style="font-size: 0.95rem; font-weight: 800; color: {{ '#EF4444' if reservation.is_overdue else 'var(--primary-plum)' }}; margin-top: 2px;">
+            {{ reservation.return_due_at[:16].replace('T', ' ') if reservation.return_due_at else '72 hours from issue date' }}
+          </div>
+          <div style="font-size: 0.75rem; color: {{ '#EF4444' if reservation.is_overdue else 'var(--text-muted)' }}; margin-top: 2px;">
+            {{ 'OVERDUE — Return immediately' if reservation.is_overdue else 'Must be returned by this deadline' }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Terms & Instructions -->
+    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 16px 18px; margin-bottom: 24px;">
+      <div style="font-size: 0.8rem; font-weight: 800; color: var(--text-ink); text-transform: uppercase; margin-bottom: 6px;">
+        Borrower Responsibilities &amp; Care Terms
+      </div>
+      <ul style="margin: 0; padding-left: 20px; font-size: 0.82rem; color: var(--text-secondary); line-height: 1.55;">
+        <li>Equipment must be inspected for operational condition at the desk during checkout handover.</li>
+        <li>Borrower assumes responsibility for proper usage, cleanliness, and safeguarding against damage.</li>
+        <li>Equipment must be returned to the front desk before the 72-hour window expires to avoid account suspension.</li>
+      </ul>
+    </div>
+
+    <!-- Verification Footer -->
+    <div style="border-top: 1px dashed var(--border-line); padding-top: 18px; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-muted);">
+      <div>
+        Strakly Gym Management System &bull; Official Equipment Loan Voucher
+      </div>
+      <div style="font-family: monospace; font-size: 0.85rem; letter-spacing: 0.1em; color: var(--text-secondary);">
+        *EQUIP-{{ reservation.id[:8].upper() }}*
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<style>
+@media print {
+  .no-print, header, nav, .sidebar, footer {
+    display: none !important;
+  }
+  body, main {
+    background: #FFFFFF !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .voucher-card {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+}
+</style>
+{% endblock %}

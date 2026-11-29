@@ -8,6 +8,7 @@ from app.services.auth_service import admin_required
 from app.services.repository import GymRepository
 from app.services.supabase_client import db_service
 from app.services.audit_service import log_audit
+from app.services.pdf_service import generate_pro_shop_receipt_pdf, generate_equipment_reservation_pdf
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -74,44 +75,21 @@ def members():
 
         if db_service.is_configured:
             try:
-                # Check for existing profile by email
-                existing = db_service.get_table('profiles').select('id').eq('email', email).execute()
-                if existing.data:
-                    flash(f"A member profile with email '{email}' already exists.", 'warning')
-                    return redirect(url_for('admin.members'))
-
-                user_id = str(uuid.uuid4())
-                member_num = f"STK-M-{uuid.uuid4().hex[:5].upper()}"
-
-                db_service.get_table('profiles').insert({
-                    'id': user_id,
-                    'email': email,
-                    'full_name': full_name,
-                    'phone': phone,
-                    'role': 'member',
-                    'is_active': True,
-                    'is_archived': False
-                }).execute()
-
-                db_service.get_table('member_details').insert({
-                    'id': user_id,
-                    'member_number': member_num,
-                    'emergency_contact_name': emergency_name,
-                    'emergency_contact_phone': emergency_phone,
-                    'fitness_goals': goals,
-                    'joined_date': datetime.date.today().isoformat()
-                }).execute()
-
-                if plan_id:
-                    db_service.get_table('member_subscriptions').insert({
-                        'member_id': user_id,
-                        'plan_id': plan_id,
-                        'status': 'pending',
-                        'notes': 'Admin registration awaiting cash confirmation'
-                    }).execute()
-
+                user_rec = GymRepository.register_member_account(
+                    full_name=full_name,
+                    email=email,
+                    phone=phone,
+                    emergency_name=emergency_name,
+                    emergency_phone=emergency_phone,
+                    goals=goals,
+                    plan_id=plan_id,
+                    password=request.form.get('password')
+                )
+                user_id = user_rec['id']
+                member_num = user_rec.get('member_number', 'STK-M')
                 log_audit(session['user']['id'], 'admin', 'MEMBER_REGISTER', 'profiles', user_id, {'name': full_name, 'member_number': member_num})
-                flash(f"Athlete {full_name} ({member_num}) registered successfully.", 'success')
+                temp_pwd_msg = f" Temporary password: {user_rec['temporary_password']}" if user_rec.get('temporary_password') else ""
+                flash(f"Athlete {full_name} ({member_num}) registered successfully.{temp_pwd_msg}", 'success')
             except Exception as e:
                 flash(f"Error registering member: {str(e)}", 'danger')
         else:
@@ -471,43 +449,95 @@ def reverse_payment(payment_id):
 # =============================================================================
 # 6. MANUAL ATTENDANCE (STRICTLY NO SCANNING)
 # =============================================================================
+# 6. ATTENDANCE MANAGEMENT (CHECK-IN & CHECK-OUT LIFECYCLE)
+# =============================================================================
 @admin_bp.route('/attendance', methods=['GET', 'POST'])
 def attendance():
+    """
+    Facility attendance management station.
+    Front-Desk / Admin controlled only. Self-service check-in is strictly blocked.
+    Validates membership eligibility before entry and prevents duplicate active check-ins.
+    """
     if request.method == 'POST':
         member_id = request.form.get('member_id')
-        notes = request.form.get('notes', '')
+        notes = request.form.get('notes', '').strip()
 
         if not member_id:
-            flash('Please select a member for check-in.', 'warning')
+            flash('Please select an athlete from the verified roster.', 'warning')
             return redirect(url_for('admin.attendance'))
 
-        if db_service.is_configured:
-            try:
-                # Check eligibility
-                subs = db_service.get_table('member_subscriptions').select('*').eq('member_id', member_id).eq('status', 'active').execute()
-                status = 'present' if subs.data else 'exception'
-                if status == 'exception':
-                    notes = f"[EXCEPTION: Inactive Subscription] {notes}".strip()
-
-                db_service.get_table('manual_attendance').insert({
-                    'member_id': member_id,
-                    'recorded_by': session['user']['id'],
-                    'status': status,
-                    'notes': notes
-                }).execute()
-
-                log_audit(session['user']['id'], 'admin', 'MANUAL_ATTENDANCE_CHECKIN', 'manual_attendance', member_id, {'status': status, 'notes': notes})
-                flash(f"Attendance recorded successfully ({status.upper()}).", 'success')
-            except Exception as e:
-                flash(f"Error checking in member: {str(e)}", 'danger')
-        else:
-            flash("Attendance check-in saved manually (Config mode).", 'success')
+        try:
+            admin_id = session['user']['id']
+            record = GymRepository.record_member_checkin(member_id, admin_id, notes)
+            log_audit(admin_id, 'admin', 'ATTENDANCE_CHECKIN', 'manual_attendance', member_id, {'notes': notes})
+            flash('Facility entry verified and recorded successfully. Member is now checked in.', 'success')
+        except ValueError as val_err:
+            flash(str(val_err), 'danger')
+        except Exception as e:
+            flash(f"Error recording check-in: {str(e)}", 'danger')
         return redirect(url_for('admin.attendance'))
 
     date_filter = request.args.get('date', datetime.date.today().isoformat())
-    attendance_list = GymRepository.get_all_attendance(date_filter=date_filter)
+    status_filter = request.args.get('status', 'all')
+    search_query = request.args.get('q', '').strip()
+
+    all_attendance = GymRepository.get_all_attendance(date_filter=date_filter, status_filter=status_filter, search=search_query)
+    currently_inside = [a for a in all_attendance if a.get('is_inside')]
+    completed_sessions = [a for a in all_attendance if not a.get('is_inside')]
+
+    analytics = GymRepository.get_attendance_analytics(selected_date=date_filter)
     members_list = GymRepository.get_all_members()
-    return render_template('admin/attendance.html', attendance=attendance_list, members=members_list, selected_date=date_filter)
+
+    return render_template('admin/attendance.html',
+                           attendance=all_attendance,
+                           currently_inside=currently_inside,
+                           completed_sessions=completed_sessions,
+                           analytics=analytics,
+                           members=members_list,
+                           selected_date=date_filter,
+                           active_status=status_filter,
+                           search_query=search_query)
+
+@admin_bp.route('/attendance/checkout/<attendance_id>', methods=['POST'])
+def attendance_checkout(attendance_id):
+    """
+    Records departure check-out for a currently checked-in athlete.
+    Automatically computes elapsed workout session duration.
+    """
+    try:
+        admin_id = session['user']['id']
+        updated = GymRepository.record_member_checkout(attendance_id, admin_id)
+        dur = updated.get('duration_minutes', 0)
+        dur_str = f"{dur // 60}h {dur % 60}m" if dur >= 60 else f"{dur} mins"
+        log_audit(admin_id, 'admin', 'ATTENDANCE_CHECKOUT', 'manual_attendance', attendance_id, {'duration': dur})
+        flash(f'Member check-out recorded successfully. Total session duration: {dur_str}.', 'success')
+    except Exception as e:
+        flash(f"Error recording check-out: {str(e)}", 'danger')
+    return redirect(url_for('admin.attendance'))
+
+@admin_bp.route('/attendance/correct/<attendance_id>', methods=['POST'])
+def attendance_correct(attendance_id):
+    """
+    Audited correction or voiding of an attendance session.
+    A valid explanation reason is mandatory.
+    """
+    reason = request.form.get('correction_reason', '').strip()
+    notes = request.form.get('notes', '').strip()
+    action = request.form.get('correction_action', 'update')
+
+    if not reason or len(reason) < 5:
+        flash('A clear, detailed reason is mandatory for auditing attendance modifications.', 'warning')
+        return redirect(url_for('admin.attendance'))
+
+    try:
+        admin_id = session['user']['id']
+        is_void = (action == 'void')
+        GymRepository.correct_attendance_record(attendance_id, admin_id, reason, notes, void_session=is_void)
+        log_audit(admin_id, 'admin', 'ATTENDANCE_CORRECTION', 'manual_attendance', attendance_id, {'reason': reason, 'void': is_void})
+        flash('Attendance record updated and audited successfully.', 'info')
+    except Exception as e:
+        flash(f"Error correcting attendance: {str(e)}", 'danger')
+    return redirect(url_for('admin.attendance'))
 
 @admin_bp.route('/attendance/delete/<attendance_id>', methods=['POST'])
 def delete_attendance(attendance_id):
@@ -531,14 +561,25 @@ def trainers():
             full_name = request.form.get('full_name', '').strip()
             email = request.form.get('email', '').strip().lower()
             phone = request.form.get('phone', '').strip()
+            password = request.form.get('password', '').strip()
+            confirm_password = request.form.get('confirm_password', '').strip()
             specs_raw = request.form.get('specialisations', '')
             specialisations = [s.strip() for s in specs_raw.split(',') if s.strip()]
             bio = request.form.get('bio', '').strip()
 
+            if password:
+                if len(password) < 8:
+                    flash('Trainer password must be at least 8 characters long.', 'danger')
+                    return redirect(url_for('admin.trainers'))
+                if confirm_password and password != confirm_password:
+                    flash('Password and confirmation password do not match.', 'danger')
+                    return redirect(url_for('admin.trainers'))
+
             try:
-                GymRepository.create_trainer_account(full_name, email, phone, specialisations, bio)
-                log_audit(session['user']['id'], 'admin', 'TRAINER_CREATE', 'profiles', None, {'name': full_name, 'email': email})
-                flash(f"Coach '{full_name}' created and linked successfully.", 'success')
+                t_rec = GymRepository.create_trainer_account(full_name, email, phone, specialisations, bio, password=password)
+                log_audit(session['user']['id'], 'admin', 'TRAINER_CREATE', 'profiles', t_rec['id'] if t_rec else None, {'name': full_name, 'email': email})
+                temp_msg = f" Temporary password: {t_rec['temporary_password']}" if t_rec.get('temporary_password') else ""
+                flash(f"Coach '{full_name}' created and linked successfully with active credentials.{temp_msg}", 'success')
             except Exception as e:
                 flash(f"Error creating coach: {str(e)}", 'danger')
             return redirect(url_for('admin.trainers'))
@@ -887,7 +928,7 @@ def archive_service(service_id):
     return redirect(url_for('admin.services'))
 
 # =============================================================================
-# 11. EQUIPMENT & MAINTENANCE MANAGEMENT
+# 11. EQUIPMENT & GEAR ASSET MANAGEMENT (72-HOUR ADMIN WORKFLOW)
 # =============================================================================
 @admin_bp.route('/equipment', methods=['GET', 'POST'])
 def equipment():
@@ -947,12 +988,99 @@ def equipment():
 
         return redirect(url_for('admin.equipment'))
 
+    active_tab = request.args.get('tab', 'inventory')
+    res_status = request.args.get('status', 'all')
+    search_q = request.args.get('q', '').strip()
+
     equipment_list = GymRepository.get_all_equipment()
     maintenance_logs = GymRepository.get_equipment_maintenance_logs()
-    return render_template('admin/equipment.html', equipment=equipment_list, maintenance_logs=maintenance_logs)
+    reservations = GymRepository.get_all_equipment_reservations(status_filter=res_status, search=search_q)
+
+    # Reservation KPI stats
+    pending_reservations = [r for r in reservations if r.get('effective_status') in ['pending', 'pending_approval']]
+    issued_reservations = [r for r in reservations if r.get('effective_status') == 'issued']
+    overdue_reservations = [r for r in reservations if r.get('effective_status') == 'overdue']
+
+    return render_template('admin/equipment.html',
+                           equipment=equipment_list,
+                           maintenance_logs=maintenance_logs,
+                           reservations=reservations,
+                           active_tab=active_tab,
+                           res_status=res_status,
+                           search_query=search_q,
+                           pending_count=len(pending_reservations),
+                           issued_count=len(issued_reservations),
+                           overdue_count=len(overdue_reservations))
+
+@admin_bp.route('/equipment/reservations/approve/<reservation_id>', methods=['POST'])
+def equipment_reservation_approve(reservation_id):
+    try:
+        admin_id = session['user']['id']
+        GymRepository.admin_approve_equipment_reservation(reservation_id, admin_id)
+        log_audit(admin_id, 'admin', 'EQUIPMENT_RESERVATION_APPROVE', 'equipment_reservations', reservation_id)
+        flash('Equipment reservation approved. Athlete has been notified to collect gear.', 'success')
+    except Exception as e:
+        flash(f"Error approving reservation: {str(e)}", 'danger')
+    return redirect(url_for('admin.equipment', tab='reservations'))
+
+@admin_bp.route('/equipment/reservations/reject/<reservation_id>', methods=['POST'])
+def equipment_reservation_reject(reservation_id):
+    reason = request.form.get('reason', '').strip()
+    try:
+        admin_id = session['user']['id']
+        GymRepository.admin_reject_equipment_reservation(reservation_id, admin_id, reason)
+        log_audit(admin_id, 'admin', 'EQUIPMENT_RESERVATION_REJECT', 'equipment_reservations', reservation_id, {'reason': reason})
+        flash('Equipment reservation declined. Athlete notified.', 'info')
+    except Exception as e:
+        flash(f"Error declining reservation: {str(e)}", 'danger')
+    return redirect(url_for('admin.equipment', tab='reservations'))
+
+@admin_bp.route('/equipment/reservations/issue/<reservation_id>', methods=['POST'])
+def equipment_reservation_issue(reservation_id):
+    """
+    Records gear handover to trainee.
+    Strictly initiates the 72-HOUR (3-DAY) BORROWING WINDOW from this exact timestamp.
+    """
+    try:
+        admin_id = session['user']['id']
+        GymRepository.admin_issue_equipment(reservation_id, admin_id)
+        log_audit(admin_id, 'admin', 'EQUIPMENT_HANDOVER_ISSUE', 'equipment_reservations', reservation_id)
+        flash('Equipment issued successfully! The official 72-hour borrowing period is now active.', 'success')
+    except Exception as e:
+        flash(f"Error issuing equipment: {str(e)}", 'danger')
+    return redirect(url_for('admin.equipment', tab='reservations'))
+
+@admin_bp.route('/equipment/reservations/return/<reservation_id>', methods=['POST'])
+def equipment_reservation_return(reservation_id):
+    condition = request.form.get('return_condition', 'good')
+    notes = request.form.get('return_notes', '').strip()
+    try:
+        admin_id = session['user']['id']
+        GymRepository.admin_return_equipment(reservation_id, admin_id, condition=condition, notes=notes)
+        log_audit(admin_id, 'admin', 'EQUIPMENT_RETURN_RECORD', 'equipment_reservations', reservation_id, {'condition': condition})
+        flash(f"Equipment marked returned ({condition.capitalize()} condition). Inventory availability restored.", 'success')
+    except Exception as e:
+        flash(f"Error recording return: {str(e)}", 'danger')
+    return redirect(url_for('admin.equipment', tab='reservations'))
+
+@admin_bp.route('/equipment/reservations/proof/<reservation_id>/pdf')
+def equipment_reservation_proof_pdf(reservation_id):
+    res_rec = GymRepository.get_equipment_reservation_by_id(reservation_id)
+    if not res_rec:
+        flash('Reservation voucher not found.', 'danger')
+        return redirect(url_for('admin.equipment', tab='reservations'))
+
+    pdf_bytes = generate_equipment_reservation_pdf(res_rec)
+    ref = res_rec.get('reference_number', reservation_id[:8])
+
+    return Response(
+        pdf_bytes,
+        mimetype='application/pdf',
+        headers={'Content-Disposition': f'attachment; filename="strakly_gear_voucher_{ref}.pdf"'}
+    )
 
 # =============================================================================
-# 11B. PRO SHOP & MERCHANDISE MANAGEMENT
+# 11B. PRO SHOP & MERCHANDISE MANAGEMENT (RESERVE -> PAY -> COLLECT)
 # =============================================================================
 @admin_bp.route('/store', methods=['GET', 'POST'])
 def store():
@@ -1003,9 +1131,98 @@ def store():
 
         return redirect(url_for('admin.store'))
 
+    active_tab = request.args.get('tab', 'products')
     category_filter = request.args.get('category', '')
+    res_status = request.args.get('status', 'all')
+    res_payment = request.args.get('payment', 'all')
+    res_collection = request.args.get('collection', 'all')
+    search_q = request.args.get('q', '').strip()
+
     products_list = GymRepository.get_store_products(category=category_filter or None, include_archived=False)
-    return render_template('admin/store.html', products=products_list, selected_category=category_filter)
+    reservations = GymRepository.get_all_store_orders(status_filter=res_status, payment_filter=res_payment, collection_filter=res_collection, search=search_q)
+    expiry_hours = GymRepository.get_pro_shop_expiry_hours()
+
+    # Reservation counts
+    unpaid_count = sum(1 for r in reservations if r.get('effective_payment_status') == 'unpaid')
+    paid_count = sum(1 for r in reservations if r.get('effective_payment_status') == 'paid')
+    collected_count = sum(1 for r in reservations if r.get('effective_collection_status') == 'collected')
+
+    return render_template('admin/store.html',
+                           products=products_list,
+                           reservations=reservations,
+                           active_tab=active_tab,
+                           selected_category=category_filter,
+                           res_status=res_status,
+                           res_payment=res_payment,
+                           res_collection=res_collection,
+                           search_query=search_q,
+                           expiry_hours=expiry_hours,
+                           unpaid_count=unpaid_count,
+                           paid_count=paid_count,
+                           collected_count=collected_count)
+
+@admin_bp.route('/store/reservations/record-payment/<order_id>', methods=['POST'])
+def store_reservation_record_payment(order_id):
+    payment_method = request.form.get('payment_method', 'cash')
+    reference = request.form.get('payment_reference', '').strip()
+    try:
+        admin_id = session['user']['id']
+        GymRepository.record_store_order_payment(order_id, admin_id, payment_method=payment_method, payment_reference=reference)
+        log_audit(admin_id, 'admin', 'STORE_ORDER_PAYMENT', 'store_orders', order_id, {'method': payment_method, 'reference': reference})
+        flash(f'Payment recorded successfully ({payment_method.upper()}). Payment status updated to PAID.', 'success')
+    except Exception as e:
+        flash(f"Error recording payment: {str(e)}", 'danger')
+    return redirect(url_for('admin.store', tab='reservations'))
+
+@admin_bp.route('/store/reservations/mark-collected/<order_id>', methods=['POST'])
+def store_reservation_mark_collected(order_id):
+    try:
+        admin_id = session['user']['id']
+        GymRepository.record_store_order_collection(order_id, admin_id)
+        log_audit(admin_id, 'admin', 'STORE_ORDER_COLLECTED', 'store_orders', order_id)
+        flash('Merchandise marked as collected by member. Inventory reservation complete.', 'success')
+    except Exception as e:
+        flash(f"Error marking collection: {str(e)}", 'danger')
+    return redirect(url_for('admin.store', tab='reservations'))
+
+@admin_bp.route('/store/reservations/cancel/<order_id>', methods=['POST'])
+def store_reservation_cancel(order_id):
+    reason = request.form.get('cancellation_reason', '').strip()
+    try:
+        admin_id = session['user']['id']
+        GymRepository.cancel_store_order(order_id, admin_id, reason=reason)
+        log_audit(admin_id, 'admin', 'STORE_ORDER_CANCEL', 'store_orders', order_id, {'reason': reason})
+        flash('Reservation cancelled. Reserved stock released back to public catalogue.', 'info')
+    except Exception as e:
+        flash(f"Error cancelling reservation: {str(e)}", 'danger')
+    return redirect(url_for('admin.store', tab='reservations'))
+
+@admin_bp.route('/store/settings/expiry', methods=['POST'])
+def store_settings_expiry():
+    hours = request.form.get('expiry_hours', 48)
+    try:
+        GymRepository.update_pro_shop_expiry_hours(int(hours))
+        log_audit(session['user']['id'], 'admin', 'STORE_EXPIRY_SETTING_UPDATE', 'platform_settings', 'pro_shop_reservation_expiry_hours', {'hours': hours})
+        flash(f'Pro Shop reservation expiry duration set to {hours} hours.', 'success')
+    except Exception as e:
+        flash(f"Error updating expiry setting: {str(e)}", 'danger')
+    return redirect(url_for('admin.store', tab='reservations'))
+
+@admin_bp.route('/store/reservations/receipt/<order_id>/pdf')
+def store_reservation_receipt_pdf(order_id):
+    order = GymRepository.get_store_order_by_id(order_id)
+    if not order:
+        flash('Reservation order not found.', 'danger')
+        return redirect(url_for('admin.store', tab='reservations'))
+
+    pdf_bytes = generate_pro_shop_receipt_pdf(order)
+    ord_num = order.get('order_number', order_id[:8])
+
+    return Response(
+        pdf_bytes,
+        mimetype='application/pdf',
+        headers={'Content-Disposition': f'attachment; filename="strakly_order_{ord_num}.pdf"'}
+    )
 
 # =============================================================================
 # 11C. CENTRAL MEDIA LIBRARY (PICTORIAL ASSET MANAGEMENT)
@@ -1311,27 +1528,55 @@ def users():
         email = request.form.get('email', '').strip().lower()
         role = request.form.get('role', 'member')
         phone = request.form.get('phone', '').strip()
+        password = request.form.get('password', '').strip()
+        confirm_password = request.form.get('confirm_password', '').strip()
+
+        if not full_name or not email:
+            flash('Full legal name and email address are mandatory.', 'warning')
+            return redirect(url_for('admin.users'))
+
+        if not password:
+            flash('Password is required when creating a new user account.', 'warning')
+            return redirect(url_for('admin.users'))
+
+        if len(password) < 8:
+            flash('Password must be at least 8 characters long.', 'danger')
+            return redirect(url_for('admin.users'))
+
+        if confirm_password and password != confirm_password:
+            flash('Password and confirmation password do not match.', 'danger')
+            return redirect(url_for('admin.users'))
 
         try:
-            GymRepository.create_user_account(full_name, email, role, phone)
-            log_audit(session['user']['id'], 'admin', 'USER_CREATE', 'profiles', None, {'name': full_name, 'email': email, 'role': role})
-            flash(f"User account '{email}' ({role.upper()}) created successfully.", 'success')
+            user_rec = GymRepository.create_user_account(full_name, email, role, phone, password=password)
+            log_audit(session['user']['id'], 'admin', 'USER_CREATE', 'profiles', user_rec['id'] if user_rec else None, {'name': full_name, 'email': email, 'role': role})
+            flash(f"User account '{email}' ({role.upper()}) created successfully with active credentials.", 'success')
+        except ValueError as ve:
+            flash(str(ve), 'danger')
         except Exception as e:
             flash(f"Error creating user account: {str(e)}", 'danger')
         return redirect(url_for('admin.users'))
 
     users_list = GymRepository.get_all_user_accounts()
-    return render_template('admin/users.html', users=users_list)
+    kpis = {
+        'total': len(users_list),
+        'active': sum(1 for u in users_list if u.get('is_active', True) and not u.get('is_archived', False)),
+        'admins': sum(1 for u in users_list if u.get('role') == 'admin'),
+        'trainers': sum(1 for u in users_list if u.get('role') == 'trainer'),
+        'members': sum(1 for u in users_list if u.get('role') == 'member')
+    }
+    return render_template('admin/users.html', users=users_list, kpis=kpis)
 
 @admin_bp.route('/users/delete/<user_id>', methods=['POST'])
 def delete_user(user_id):
-    if user_id == session['user']['id']:
-        flash('Cannot delete your own active session account.', 'danger')
+    admin_id = session['user']['id']
+    if user_id == admin_id:
+        flash('Security policy: You cannot delete your own active administrator session account.', 'danger')
         return redirect(url_for('admin.users'))
     try:
-        GymRepository.delete_user_account(user_id, permanent=True)
-        log_audit(session['user']['id'], 'admin', 'USER_PERMANENT_DELETE', 'profiles', user_id)
-        flash('User account permanently deleted. Historical financial receipts preserved.', 'success')
+        GymRepository.delete_user_account(user_id, current_admin_id=admin_id, permanent=True)
+        log_audit(admin_id, 'admin', 'USER_PERMANENT_DELETE', 'profiles', user_id)
+        flash('User account permanently deleted. Historical attendance, reservations, and financial receipts have been safely preserved.', 'success')
     except Exception as e:
         flash(f"Error deleting user: {str(e)}", 'danger')
     return redirect(url_for('admin.users'))
@@ -1368,11 +1613,13 @@ def toggle_user_active(user_id):
 @admin_bp.route('/users/edit/<user_id>', methods=['POST'])
 def edit_user(user_id):
     full_name = request.form.get('full_name', '').strip()
+    email = request.form.get('email', '').strip().lower()
     phone = request.form.get('phone', '').strip()
     role = request.form.get('role', 'member')
 
     data = {
         'full_name': full_name,
+        'email': email,
         'phone': phone,
         'role': role
     }
@@ -1380,6 +1627,8 @@ def edit_user(user_id):
         GymRepository.update_user_account(user_id, data)
         log_audit(session['user']['id'], 'admin', 'USER_EDIT', 'profiles', user_id, data)
         flash(f"User account '{full_name}' updated successfully.", 'success')
+    except ValueError as ve:
+        flash(str(ve), 'danger')
     except Exception as e:
         flash(f"Error updating user account: {str(e)}", 'danger')
     return redirect(url_for('admin.users'))
@@ -1388,19 +1637,26 @@ def edit_user(user_id):
 def reset_user_password(user_id):
     admin_id = session.get('user', {}).get('id')
     new_password = request.form.get('new_password', '').strip()
-    reset_action = request.form.get('reset_action', 'temporary') # 'temporary' or 'email'
+    confirm_password = request.form.get('confirm_password', '').strip()
+
+    if not new_password:
+        flash('New password is required.', 'warning')
+        return redirect(url_for('admin.users'))
+
+    if len(new_password) < 8:
+        flash('New password must be at least 8 characters long.', 'danger')
+        return redirect(url_for('admin.users'))
+
+    if confirm_password and new_password != confirm_password:
+        flash('New password and confirmation password do not match.', 'danger')
+        return redirect(url_for('admin.users'))
 
     try:
-        if reset_action == 'email' or not new_password:
-            GymRepository.admin_reset_user_password(admin_id, user_id, None)
-            log_audit(admin_id, 'admin', 'ADMIN_PASSWORD_RESET_EMAIL_DISPATCHED', 'auth.users', user_id)
-            flash('Password reset email dispatched to the user successfully.', 'success')
-        else:
-            GymRepository.admin_reset_user_password(admin_id, user_id, new_password)
-            log_audit(admin_id, 'admin', 'ADMIN_PASSWORD_DIRECT_UPDATE', 'auth.users', user_id)
-            flash('User password updated securely. User must use this new credential on next sign-in.', 'success')
+        GymRepository.admin_reset_user_password(admin_id, user_id, new_password)
+        log_audit(admin_id, 'admin', 'ADMIN_PASSWORD_DIRECT_UPDATE', 'auth.users', user_id)
+        flash('User credentials updated successfully in Supabase Auth. The user can sign in with this new password immediately.', 'success')
     except Exception as e:
-        flash(f"Error resetting user password: {str(e)}", 'danger')
+        flash(f"Error updating password: {str(e)}", 'danger')
 
     return redirect(url_for('admin.users'))
 

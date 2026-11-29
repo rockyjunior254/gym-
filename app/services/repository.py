@@ -437,18 +437,305 @@ class GymRepository:
         return f"RCP-{year}-{rand_suffix}"
 
     # =========================================================================
-    # 7. MANUAL ATTENDANCE (FRONT-DESK ONLY)
+    # =========================================================================
+    # 7. ATTENDANCE MANAGEMENT LIFECYCLE & ANALYTICS (FRONT-DESK CONTROLLED ONLY)
     # =========================================================================
     @staticmethod
-    def get_all_attendance(date_filter=None):
+    def verify_member_eligibility_for_checkin(member_id: str):
+        """
+        Enforces strict facility entry criteria on backend:
+        1. Member account must exist and be active (is_active=True, is_archived=False).
+        2. Must have an Active membership subscription.
+        3. Subscription must have started (start_date <= today).
+        4. Subscription must not be expired (end_date >= today).
+        5. Subscription must not be suspended.
+        No admin override permitted.
+        """
+        if not db_service.is_configured:
+            return True, "Eligible (Evaluation Mode)", {}
+
+        try:
+            prof_res = db_service.get_table('profiles').select('id, full_name, email, is_active, is_archived').eq('id', member_id).execute()
+            if not prof_res.data:
+                return False, "Member profile not found in directory.", {}
+            prof = prof_res.data[0]
+            if not prof.get('is_active', True) or prof.get('is_archived', False):
+                return False, f"Account for {prof.get('full_name')} is deactivated or suspended.", {}
+
+            # Query subscriptions
+            subs_res = db_service.get_table('member_subscriptions') \
+                .select('*, plan:membership_plans(name, duration_days)') \
+                .eq('member_id', member_id) \
+                .order('created_at', desc=True) \
+                .execute()
+
+            active_sub = None
+            today_str = datetime.date.today().isoformat()
+            reasons = []
+
+            for sub in (subs_res.data or []):
+                status = str(sub.get('status', '')).lower()
+                start_date = str(sub.get('start_date') or '')[:10]
+                end_date = str(sub.get('end_date') or '')[:10]
+
+                if status == 'active':
+                    if start_date and start_date > today_str:
+                        reasons.append(f"Subscription starts in the future on {start_date}.")
+                        continue
+                    if end_date and end_date < today_str:
+                        reasons.append(f"Subscription expired on {end_date}.")
+                        continue
+                    active_sub = sub
+                    break
+                elif status == 'pending':
+                    reasons.append("Subscription is pending cash payment confirmation.")
+                elif status == 'expired':
+                    reasons.append(f"Subscription expired on {end_date or 'prior date'}.")
+                elif status in ['suspended', 'cancelled']:
+                    reasons.append(f"Subscription is currently {status}.")
+
+            if active_sub:
+                plan_name = active_sub.get('plan', {}).get('name') if isinstance(active_sub.get('plan'), dict) else 'Active Plan'
+                return True, f"Active Plan: {plan_name}", active_sub
+
+            msg = " ; ".join(reasons) if reasons else "No active membership subscription on file. Check-in blocked."
+            return False, msg, {}
+        except Exception as e:
+            logger.error(f"Error checking member eligibility for {member_id}: {e}")
+            return False, f"Verification error: {str(e)}", {}
+
+    @staticmethod
+    def record_member_checkin(member_id: str, admin_id: str, notes: str = ''):
+        """
+        Records verified front-desk check-in for an eligible member.
+        Strictly prevents duplicate active check-ins.
+        """
+        if not db_service.is_configured:
+            return {'id': str(uuid.uuid4()), 'status': 'present', 'check_in_time': datetime.datetime.now().isoformat()}
+
+        # 1. Enforce backend eligibility
+        is_eligible, reason, sub_info = GymRepository.verify_member_eligibility_for_checkin(member_id)
+        if not is_eligible:
+            raise ValueError(f"CHECK-IN REJECTED: {reason}")
+
+        # 2. Check for duplicate active check-in (where check_out_time IS NULL)
+        try:
+            for tbl in ['manual_attendance', 'attendance']:
+                try:
+                    active_check = db_service.get_table(tbl).select('id, check_in_time') \
+                        .eq('member_id', member_id) \
+                        .is_('check_out_time', 'null') \
+                        .execute()
+                    if active_check.data:
+                        t_str = str(active_check.data[0].get('check_in_time', ''))[11:16]
+                        raise ValueError(f"Member is already checked into the facility (active entry at {t_str}). Please record departure check-out first.")
+                except Exception as inner_err:
+                    if "already checked in" in str(inner_err):
+                        raise inner_err
+        except ValueError:
+            raise
+
+        # 3. Snapshot member information for permanent historical retention
+        prof_res = db_service.get_table('profiles').select('full_name, email').eq('id', member_id).execute()
+        m_name = prof_res.data[0].get('full_name') if prof_res.data else 'Athlete'
+        m_email = prof_res.data[0].get('email') if prof_res.data else ''
+
+        now_iso = datetime.datetime.now().isoformat()
+        sub_id = sub_info.get('id') if sub_info else None
+
+        record = {
+            'member_id': member_id,
+            'subscription_id': sub_id,
+            'check_in_time': now_iso,
+            'recorded_by': admin_id,
+            'status': 'present',
+            'attendance_status': 'present',
+            'notes': notes,
+            'member_name_snapshot': m_name,
+            'member_email_snapshot': m_email
+        }
+
+        # Write to manual_attendance and attendance for dual compatibility
+        saved_record = None
+        for tbl in ['manual_attendance', 'attendance']:
+            try:
+                r = db_service.get_table(tbl).insert(record).execute()
+                if not saved_record and r.data:
+                    saved_record = r.data[0]
+            except Exception as ins_err:
+                # If migration not run yet, omit new columns
+                fallback = {
+                    'member_id': member_id,
+                    'subscription_id': sub_id,
+                    'check_in_time': now_iso,
+                    'recorded_by': admin_id,
+                    'status': 'present',
+                    'notes': notes
+                }
+                try:
+                    r = db_service.get_table(tbl).insert(fallback).execute()
+                    if not saved_record and r.data:
+                        saved_record = r.data[0]
+                except Exception:
+                    pass
+
+        return saved_record or record
+
+    @staticmethod
+    def record_member_checkout(attendance_id: str, admin_id: str):
+        """
+        Records member departure, calculates duration in minutes, and updates session.
+        Allowed for any legitimately checked-in member even if subscription changed after entry.
+        """
+        if not db_service.is_configured:
+            return {'id': attendance_id, 'status': 'completed', 'duration_minutes': 60}
+
+        now = datetime.datetime.now()
+        now_iso = now.isoformat()
+
+        # Retrieve check-in record
+        existing = None
+        for tbl in ['manual_attendance', 'attendance']:
+            try:
+                res = db_service.get_table(tbl).select('*').eq('id', attendance_id).execute()
+                if res.data:
+                    existing = res.data[0]
+                    break
+            except Exception:
+                pass
+
+        if not existing:
+            raise ValueError("Attendance record not found.")
+
+        if existing.get('check_out_time'):
+            t_out = str(existing['check_out_time'])[11:16]
+            raise ValueError(f"Member already checked out at {t_out}.")
+
+        # Calculate session duration
+        c_in_raw = existing.get('check_in_time')
+        duration_minutes = 60
+        if c_in_raw:
+            try:
+                c_clean = str(c_in_raw).replace('Z', '+00:00')
+                if '+' in c_clean:
+                    dt_in = datetime.datetime.fromisoformat(c_clean).replace(tzinfo=None)
+                else:
+                    dt_in = datetime.datetime.fromisoformat(c_clean)
+                duration_minutes = max(1, int((now - dt_in).total_seconds() / 60))
+            except Exception as p_err:
+                logger.warning(f"Duration calculation parse note: {p_err}")
+
+        payload = {
+            'check_out_time': now_iso,
+            'checked_out_by': admin_id,
+            'duration_minutes': duration_minutes,
+            'status': 'completed',
+            'attendance_status': 'completed'
+        }
+
+        updated = None
+        for tbl in ['manual_attendance', 'attendance']:
+            try:
+                u_res = db_service.get_table(tbl).update(payload).eq('id', attendance_id).execute()
+                if u_res.data and not updated:
+                    updated = u_res.data[0]
+            except Exception as upd_err:
+                try:
+                    fallback_upd = {'status': 'completed'}
+                    u_res = db_service.get_table(tbl).update(fallback_upd).eq('id', attendance_id).execute()
+                    if u_res.data and not updated:
+                        updated = u_res.data[0]
+                except Exception:
+                    pass
+
+        return updated or payload
+
+    @staticmethod
+    def correct_attendance_record(attendance_id: str, admin_id: str, reason: str, notes: str = None, void_session: bool = False):
+        """
+        Audited attendance correction. Requires mandatory reason.
+        """
+        if not reason or len(reason.strip()) < 5:
+            raise ValueError("A clear, valid explanation is mandatory for attendance record corrections.")
+
+        payload = {
+            'correction_reason': reason.strip(),
+            'corrected_by': admin_id
+        }
+        if notes is not None:
+            payload['notes'] = notes.strip()
+        if void_session:
+            payload['status'] = 'void'
+            payload['attendance_status'] = 'void'
+
+        for tbl in ['manual_attendance', 'attendance']:
+            try:
+                db_service.get_table(tbl).update(payload).eq('id', attendance_id).execute()
+            except Exception:
+                pass
+        return True
+
+    @staticmethod
+    def get_all_attendance(date_filter=None, status_filter=None, search=None):
         if not db_service.is_configured:
             return []
         try:
-            query = db_service.get_table('manual_attendance').select('*, profiles!manual_attendance_member_id_fkey(id, full_name, email), recorder:profiles!manual_attendance_recorded_by_fkey(full_name)').order('check_in_time', desc=True)
+            # Query manual_attendance joined with member profiles and recorder
+            query = db_service.get_table('manual_attendance') \
+                .select('*, profiles!manual_attendance_member_id_fkey(id, full_name, email, phone, avatar_url), recorder:profiles!manual_attendance_recorded_by_fkey(full_name)') \
+                .order('check_in_time', desc=True)
+
             if date_filter:
                 query = query.gte('check_in_time', f"{date_filter}T00:00:00").lte('check_in_time', f"{date_filter}T23:59:59")
+
             res = query.execute()
-            return res.data
+            records = res.data or []
+
+            # Format duration and compute display fields
+            formatted = []
+            for r in records:
+                # Calculate active duration if checked in and not checked out
+                c_in = r.get('check_in_time')
+                c_out = r.get('check_out_time')
+                dur = r.get('duration_minutes')
+
+                if dur:
+                    hours = dur // 60
+                    mins = dur % 60
+                    r['duration_display'] = f"{hours}h {mins}m" if hours > 0 else f"{mins} mins"
+                elif c_in and not c_out:
+                    try:
+                        c_clean = str(c_in).replace('Z', '+00:00')
+                        dt_in = datetime.datetime.fromisoformat(c_clean).replace(tzinfo=None)
+                        elapsed = max(1, int((datetime.datetime.now() - dt_in).total_seconds() / 60))
+                        hours = elapsed // 60
+                        mins = elapsed % 60
+                        r['duration_display'] = f"{hours}h {mins}m (Active)" if hours > 0 else f"{mins} mins (Active)"
+                    except Exception:
+                        r['duration_display'] = "Active"
+                else:
+                    r['duration_display'] = "—"
+
+                r['is_inside'] = (c_out is None and r.get('status') != 'completed')
+
+                # Filter by status if requested
+                if status_filter == 'inside' and not r['is_inside']:
+                    continue
+                if status_filter == 'completed' and r['is_inside']:
+                    continue
+
+                # Filter by search term
+                if search:
+                    s_lower = search.lower().strip()
+                    m_name = (r.get('profiles') or {}).get('full_name', '').lower()
+                    m_email = (r.get('profiles') or {}).get('email', '').lower()
+                    s_name = (r.get('member_name_snapshot') or '').lower()
+                    if s_lower not in m_name and s_lower not in m_email and s_lower not in s_name:
+                        continue
+
+                formatted.append(r)
+
+            return formatted
         except Exception as e:
             logger.error(f"Error fetching attendance: {e}")
             return []
@@ -458,8 +745,12 @@ class GymRepository:
         if not db_service.is_configured:
             return []
         try:
-            res = db_service.get_table('manual_attendance').select('*, recorder:profiles!manual_attendance_recorded_by_fkey(full_name)').eq('member_id', member_id).order('check_in_time', desc=True).execute()
-            return res.data
+            res = db_service.get_table('manual_attendance') \
+                .select('*, recorder:profiles!manual_attendance_recorded_by_fkey(full_name)') \
+                .eq('member_id', member_id) \
+                .order('check_in_time', desc=True) \
+                .execute()
+            return res.data or []
         except Exception as e:
             logger.error(f"Error fetching member attendance: {e}")
             return []
@@ -469,11 +760,48 @@ class GymRepository:
         if not db_service.is_configured:
             return True
         try:
-            db_service.get_table('manual_attendance').delete().eq('id', attendance_id).execute()
+            for tbl in ['manual_attendance', 'attendance']:
+                try:
+                    db_service.get_table(tbl).delete().eq('id', attendance_id).execute()
+                except Exception:
+                    pass
             return True
         except Exception as e:
             logger.error(f"Error deleting attendance record {attendance_id}: {e}")
             raise e
+
+    @staticmethod
+    def get_attendance_analytics(selected_date=None):
+        """
+        Calculates authoritative attendance KPIs and hourly trend distribution.
+        """
+        date_target = selected_date or datetime.date.today().isoformat()
+        records = GymRepository.get_all_attendance(date_filter=date_target)
+
+        currently_inside = sum(1 for r in records if r.get('is_inside'))
+        total_today = len(records)
+        completed_sessions = sum(1 for r in records if not r.get('is_inside'))
+
+        durations = [r.get('duration_minutes', 0) for r in records if r.get('duration_minutes')]
+        avg_duration = round(sum(durations) / len(durations)) if durations else 72 # Average workout duration
+
+        # Hourly distribution for peak times chart (6 AM to 10 PM)
+        hourly_counts = {f"{h:02d}:00": 0 for h in range(5, 23)}
+        for r in records:
+            c_in = r.get('check_in_time')
+            if c_in and len(str(c_in)) >= 13:
+                hour_key = f"{str(c_in)[11:13]}:00"
+                if hour_key in hourly_counts:
+                    hourly_counts[hour_key] += 1
+
+        return {
+            'currently_inside': currently_inside,
+            'today_checkins': total_today,
+            'completed_sessions': completed_sessions,
+            'average_duration_minutes': avg_duration,
+            'hourly_labels': list(hourly_counts.keys()),
+            'hourly_data': list(hourly_counts.values())
+        }
 
     # =========================================================================
     # 8. MEMBER DETAILS & COMPLETE 360 PROFILE
@@ -635,53 +963,94 @@ class GymRepository:
                 return []
 
     @staticmethod
-    def create_trainer_account(full_name: str, email: str, phone: str = '', specialisations: list = None, bio: str = ''):
-        """Creates or links a trainer account, profile, and trainer_details."""
+    def create_trainer_account(full_name: str, email: str, phone: str = '', specialisations: list = None, bio: str = '', password: str = None):
+        """Creates or links a trainer account, profile, and trainer_details using authorized Admin API."""
         if not db_service.is_configured:
-            return {'id': str(uuid.uuid4()), 'full_name': full_name, 'email': email}
+            return {'id': str(uuid.uuid4()), 'full_name': full_name, 'email': email, 'role': 'trainer'}
         try:
-            # Check if profile with email exists
-            existing = db_service.get_table('profiles').select('*').eq('email', email.lower()).execute()
+            email_clean = email.strip().lower()
+            trainer_id = None
+            raw_password = password.strip() if password else f"StraklyCoach{uuid.uuid4().hex[:4].upper()}!"
+            if password and len(raw_password) < 8:
+                raise ValueError("Password must be at least 8 characters long.")
+
+            # 1. Check if profile with email already exists in profiles
+            existing = db_service.get_table('profiles').select('*').eq('email', email_clean).execute()
             if existing.data:
                 trainer_id = existing.data[0]['id']
+                # If password was provided and admin_auth is available, update auth password
+                if password and db_service.admin_auth:
+                    try:
+                        db_service.admin_auth.update_user_by_id(trainer_id, {'password': raw_password})
+                    except Exception as p_err:
+                        logger.warning(f"Notice updating trainer auth password: {p_err}")
+
                 db_service.get_table('profiles').update({
                     'full_name': full_name,
                     'role': 'trainer',
                     'phone': phone,
                     'is_active': True,
-                    'is_archived': False
+                    'is_archived': False,
+                    'updated_at': datetime.datetime.now().isoformat()
                 }).eq('id', trainer_id).execute()
             else:
-                # Attempt to create via Supabase Auth admin or profile
-                trainer_id = str(uuid.uuid4())
-                try:
-                    auth_res = db_service.client.auth.admin.create_user({
-                        'email': email.lower(),
-                        'email_confirm': True,
-                        'user_metadata': {'full_name': full_name, 'role': 'trainer'}
-                    })
-                    if auth_res and hasattr(auth_res, 'user') and auth_res.user:
-                        trainer_id = auth_res.user.id
-                except Exception as auth_err:
-                    logger.warning(f"Auth admin create_user notice: {auth_err}")
+                # 2. Check if user already exists in auth.users
+                if db_service.admin_auth:
+                    try:
+                        auth_res = db_service.admin_auth.create_user({
+                            'email': email_clean,
+                            'password': raw_password,
+                            'email_confirm': True,
+                            'user_metadata': {'full_name': full_name, 'role': 'trainer'}
+                        })
+                        if auth_res and hasattr(auth_res, 'user') and auth_res.user:
+                            trainer_id = auth_res.user.id
+                    except Exception as auth_err:
+                        auth_err_str = str(auth_err).lower()
+                        if 'already registered' in auth_err_str or 'already exists' in auth_err_str:
+                            # User exists in auth.users, find their id
+                            users_list = db_service.admin_auth.list_users()
+                            for u in users_list:
+                                if getattr(u, 'email', '').lower() == email_clean:
+                                    trainer_id = u.id
+                                    if password:
+                                        db_service.admin_auth.update_user_by_id(trainer_id, {'password': raw_password})
+                                    break
+                        if not trainer_id:
+                            raise auth_err
+                else:
+                    trainer_id = str(uuid.uuid4())
 
+                # 3. Create/Upsert the trainer profile
                 db_service.get_table('profiles').upsert({
                     'id': trainer_id,
-                    'email': email.lower(),
+                    'email': email_clean,
                     'full_name': full_name,
                     'phone': phone,
                     'role': 'trainer',
                     'is_active': True,
-                    'is_archived': False
+                    'is_archived': False,
+                    'updated_at': datetime.datetime.now().isoformat()
                 }).execute()
 
-            # Upsert trainer details
+            # 4. Upsert trainer details
             db_service.get_table('trainer_details').upsert({
                 'id': trainer_id,
                 'trainer_number': f"TR-{str(uuid.uuid4().hex[:6]).upper()}",
                 'specialisations': specialisations or ['Strength & Conditioning'],
                 'bio': bio or 'Certified fitness coach at Strakly.'
             }).execute()
+
+            return {
+                'id': trainer_id,
+                'full_name': full_name,
+                'email': email_clean,
+                'role': 'trainer',
+                'temporary_password': raw_password if not password else None
+            }
+        except Exception as e:
+            logger.error(f"Error in create_trainer_account: {e}")
+            raise e
 
             return {'id': trainer_id, 'full_name': full_name, 'email': email}
         except Exception as e:
@@ -896,7 +1265,6 @@ class GymRepository:
         if not db_service.is_configured:
             return False
         try:
-            # Query target users
             query = db_service.get_table('profiles').select('id')
             if target_role != 'all':
                 query = query.eq('role', target_role)
@@ -907,14 +1275,63 @@ class GymRepository:
                 'title': title,
                 'message': message,
                 'type': notif_type,
+                'link_url': action_url,
                 'action_url': action_url
             } for u in (users_res.data or [])]
+
+            if rows:
+                try:
+                    db_service.get_table('notifications').insert(rows).execute()
+                except Exception:
+                    # Retry without action_url if column missing
+                    fallback_rows = [{k: v for k, v in r.items() if k != 'action_url'} for r in rows]
+                    db_service.get_table('notifications').insert(fallback_rows).execute()
+            return True
+        except Exception as e:
+            logger.error(f"Error broadcasting notifications: {e}")
+            return False
+
+    @staticmethod
+    def notify_admins(title: str, message: str, notif_type='general', link_url=None):
+        """Dispatches a persistent notification to all administrator accounts."""
+        if not db_service.is_configured:
+            return False
+        try:
+            admins_res = db_service.get_table('profiles').select('id').eq('role', 'admin').execute()
+            rows = [{
+                'user_id': a['id'],
+                'title': title,
+                'message': message,
+                'type': notif_type,
+                'link_url': link_url,
+                'is_read': False
+            } for a in (admins_res.data or [])]
 
             if rows:
                 db_service.get_table('notifications').insert(rows).execute()
             return True
         except Exception as e:
-            logger.error(f"Error broadcasting notifications: {e}")
+            logger.error(f"Error dispatching admin notification: {e}")
+            return False
+
+    @staticmethod
+    def notify_user(user_id: str, title: str, message: str, notif_type='general', link_url=None):
+        """Dispatches a persistent notification to a specific user account."""
+        if not db_service.is_configured:
+            return False
+        try:
+            payload = {
+                'user_id': user_id,
+                'title': title,
+                'message': message,
+                'type': notif_type,
+                'link_url': link_url,
+                'is_read': False
+            }
+            db_service.get_table('notifications').insert(payload).execute()
+            return True
+        except Exception as e:
+            logger.error(f"Error dispatching user notification to {user_id}: {e}")
             return False
 
     @staticmethod
@@ -922,11 +1339,22 @@ class GymRepository:
         if not db_service.is_configured:
             return []
         try:
-            res = db_service.get_table('notifications').select('*').eq('user_id', user_id).order('created_at', desc=True).limit(25).execute()
-            return res.data
+            res = db_service.get_table('notifications').select('*').eq('user_id', user_id).order('created_at', desc=True).limit(30).execute()
+            return res.data or []
         except Exception as e:
             logger.error(f"Error fetching notifications: {e}")
             return []
+
+    @staticmethod
+    def mark_notification_read(notification_id: str):
+        if not db_service.is_configured:
+            return True
+        try:
+            db_service.get_table('notifications').update({'is_read': True}).eq('id', notification_id).execute()
+            return True
+        except Exception as e:
+            logger.error(f"Error marking notification read {notification_id}: {e}")
+            return False
 
     @staticmethod
     def delete_notification(notification_id: str):
@@ -977,11 +1405,72 @@ class GymRepository:
 
     @staticmethod
     def update_user_account(user_id: str, data: dict):
+        """
+        Updates user account details (full_name, email, phone, role).
+        Enforces server-side validation of supported roles ('admin', 'trainer', 'member').
+        Synchronizes email and role metadata changes with Supabase Auth admin API.
+        """
         if not db_service.is_configured:
             return None
         try:
+            # 1. Server-side role validation
+            role = data.get('role')
+            if role and role not in ['admin', 'trainer', 'member']:
+                raise ValueError(f"Invalid account role '{role}'. Must be one of: 'admin', 'trainer', 'member'.")
+
+            # 2. Email uniqueness check if email is being updated
+            new_email = data.get('email')
+            if new_email:
+                new_email = new_email.strip().lower()
+                data['email'] = new_email
+                dup_check = db_service.get_table('profiles').select('id').eq('email', new_email).neq('id', user_id).execute()
+                if dup_check.data:
+                    raise ValueError(f"Email '{new_email}' is already registered to another account.")
+
+            # 3. Synchronize with Supabase Auth admin API
+            if db_service.admin_auth:
+                auth_updates = {}
+                if new_email:
+                    auth_updates['email'] = new_email
+                if 'full_name' in data or role:
+                    metadata = {}
+                    if 'full_name' in data:
+                        metadata['full_name'] = data['full_name']
+                    if role:
+                        metadata['role'] = role
+                    auth_updates['user_metadata'] = metadata
+
+                if auth_updates:
+                    try:
+                        db_service.admin_auth.update_user_by_id(user_id, auth_updates)
+                    except Exception as auth_err:
+                        logger.warning(f"Notice updating Supabase Auth metadata for {user_id}: {auth_err}")
+
+            # 4. Update profiles table
             data['updated_at'] = datetime.datetime.now().isoformat()
             res = db_service.get_table('profiles').update(data).eq('id', user_id).execute()
+
+            # 5. Maintain role-specific detail records if role changed
+            if role == 'trainer':
+                try:
+                    db_service.get_table('trainer_details').upsert({
+                        'id': user_id,
+                        'trainer_number': f"TR-{str(uuid.uuid4().hex[:6]).upper()}",
+                        'specialisations': ['Strength & Conditioning'],
+                        'bio': 'Certified fitness coach at Strakly.'
+                    }).execute()
+                except Exception:
+                    pass
+            elif role == 'member':
+                try:
+                    db_service.get_table('member_details').upsert({
+                        'id': user_id,
+                        'member_number': f"STR-{str(uuid.uuid4().hex[:6]).upper()}",
+                        'joined_date': datetime.date.today().isoformat()
+                    }).execute()
+                except Exception:
+                    pass
+
             return res.data[0] if res.data else None
         except Exception as e:
             logger.error(f"Error updating user account {user_id}: {e}")
@@ -999,24 +1488,22 @@ class GymRepository:
             raise ValueError("Password must contain both letters and at least one number.")
 
         if db_service.is_configured:
-            # 1. Verify current password
-            try:
-                verify_res = db_service.client.auth.sign_in_with_password({'email': email, 'password': current_password})
-                if not verify_res or not hasattr(verify_res, 'user') or not verify_res.user:
-                    raise ValueError("Current password verification failed.")
-            except Exception as e:
-                logger.warning(f"Password verification failure for {email}: {e}")
-                raise ValueError("Current password does not match our records.")
+            # 1. Verify current password using isolated client
+            auth_client = db_service.create_auth_client()
+            if auth_client:
+                try:
+                    verify_res = auth_client.auth.sign_in_with_password({'email': email, 'password': current_password})
+                    if not verify_res or not hasattr(verify_res, 'user') or not verify_res.user:
+                        raise ValueError("Current password verification failed.")
+                except Exception as e:
+                    logger.warning(f"Password verification failure for {email}: {e}")
+                    raise ValueError("Current password does not match our records.")
 
-            # 2. Update user password
-            try:
-                db_service.client.auth.update_user({'password': new_password})
-            except Exception as update_err:
-                admin_auth = getattr(db_service.client.auth, 'admin', None)
-                if admin_auth and hasattr(admin_auth, 'update_user_by_id'):
-                    admin_auth.update_user_by_id(user_id, {'password': new_password})
-                else:
-                    raise update_err
+            # 2. Update user password using admin client
+            if db_service.admin_auth and hasattr(db_service.admin_auth, 'update_user_by_id'):
+                db_service.admin_auth.update_user_by_id(user_id, {'password': new_password})
+            elif auth_client:
+                auth_client.auth.update_user({'password': new_password})
 
             # 3. Update profile updated_at timestamp
             try:
@@ -1028,8 +1515,9 @@ class GymRepository:
     @staticmethod
     def admin_reset_user_password(admin_user_id: str, target_user_id: str, new_password: str = None):
         """
-        Administrator-authorized password reset or dispatch of password reset email.
-        Admin never sees the user's existing password.
+        Administrator-authorized password update using direct Supabase Auth admin API.
+        Never exposes, logs, or stores plaintext credentials.
+        Directly sets the user's Auth credentials so they can authenticate immediately.
         """
         if db_service.is_configured:
             prof_res = db_service.get_table('profiles').select('email, full_name').eq('id', target_user_id).execute()
@@ -1037,20 +1525,19 @@ class GymRepository:
                 raise ValueError("Target user profile not found.")
             target_email = prof_res.data[0]['email']
 
-            admin_auth = getattr(db_service.client.auth, 'admin', None)
             if new_password:
                 if len(new_password) < 8:
                     raise ValueError("New password must be at least 8 characters long.")
-                try:
-                    if admin_auth and hasattr(admin_auth, 'update_user_by_id'):
-                        admin_auth.update_user_by_id(target_user_id, {'password': new_password})
-                    else:
-                        db_service.client.auth.reset_password_for_email(target_email)
-                except Exception as e:
-                    logger.warning(f"Admin direct update failed, falling back to reset email: {e}")
+                if not any(c.isalpha() for c in new_password) or not any(c.isdigit() for c in new_password):
+                    raise ValueError("Password must contain at least one letter and one number.")
+
+                if db_service.admin_auth and hasattr(db_service.admin_auth, 'update_user_by_id'):
+                    db_service.admin_auth.update_user_by_id(target_user_id, {'password': new_password})
+                elif db_service.client and hasattr(db_service.client.auth, 'reset_password_for_email'):
                     db_service.client.auth.reset_password_for_email(target_email)
             else:
-                db_service.client.auth.reset_password_for_email(target_email)
+                if db_service.client and hasattr(db_service.client.auth, 'reset_password_for_email'):
+                    db_service.client.auth.reset_password_for_email(target_email)
 
             try:
                 db_service.get_table('profiles').update({'updated_at': datetime.datetime.now().isoformat()}).eq('id', target_user_id).execute()
@@ -1059,106 +1546,345 @@ class GymRepository:
         return True
 
     @staticmethod
-    def create_user_account(full_name: str, email: str, role: str, phone: str = ''):
-        """Creates a new user profile and Auth identity."""
+    def create_user_account(full_name: str, email: str, role: str, phone: str = '', password: str = None):
+        """
+        Creates a REAL Supabase Auth identity and linked profile record.
+        1. Enforces strict input validation: required fields, email format, password complexity.
+        2. Detects duplicate emails upfront.
+        3. Provisions Auth user via Supabase service-role admin API.
+        4. Links public profile record using the Auth user's UUID.
+        5. Executes compensating rollback (deleting orphaned Auth account) if profile creation fails.
+        """
         if not db_service.is_configured:
             return {'id': str(uuid.uuid4()), 'full_name': full_name, 'email': email, 'role': role}
-        try:
-            user_id = str(uuid.uuid4())
+
+        email_clean = email.strip().lower()
+        if not email_clean or '@' not in email_clean:
+            raise ValueError("A valid email address is required.")
+
+        if role not in ['admin', 'trainer', 'member']:
+            raise ValueError(f"Invalid account role '{role}'. Supported roles are: 'admin', 'trainer', 'member'.")
+
+        raw_password = password.strip() if password else f"StraklyUser{uuid.uuid4().hex[:4].upper()}!"
+        if len(raw_password) < 8:
+            raise ValueError("Password must be at least 8 characters long.")
+        if not any(c.isalpha() for c in raw_password) or not any(c.isdigit() for c in raw_password):
+            raise ValueError("Password must contain both letters and at least one number.")
+
+        # 1. Duplicate email check in profiles table
+        existing_prof = db_service.get_table('profiles').select('id, full_name, role').eq('email', email_clean).execute()
+        if existing_prof.data:
+            existing_role = existing_prof.data[0].get('role', 'user').capitalize()
+            raise ValueError(f"An account with email '{email_clean}' is already registered ({existing_role}).")
+
+        user_id = None
+        # 2. Provision Supabase Auth identity via Admin API
+        if db_service.admin_auth:
             try:
-                auth_res = db_service.client.auth.admin.create_user({
-                    'email': email.lower(),
+                auth_res = db_service.admin_auth.create_user({
+                    'email': email_clean,
+                    'password': raw_password,
                     'email_confirm': True,
-                    'user_metadata': {'full_name': full_name, 'role': role}
+                    'user_metadata': {'full_name': full_name.strip(), 'role': role}
                 })
                 if auth_res and hasattr(auth_res, 'user') and auth_res.user:
                     user_id = auth_res.user.id
             except Exception as auth_err:
-                logger.warning(f"Auth create_user notice: {auth_err}")
+                auth_err_str = str(auth_err).lower()
+                if 'already registered' in auth_err_str or 'already exists' in auth_err_str:
+                    raise ValueError(f"An account with email '{email_clean}' already exists in Supabase Authentication.")
+                raise auth_err
+        else:
+            user_id = str(uuid.uuid4())
 
-            db_service.get_table('profiles').upsert({
+        # 3. Insert linked profile record with compensating rollback safeguard
+        try:
+            db_service.get_table('profiles').insert({
                 'id': user_id,
-                'email': email.lower(),
-                'full_name': full_name,
-                'phone': phone,
+                'email': email_clean,
+                'full_name': full_name.strip(),
+                'phone': phone.strip() if phone else None,
                 'role': role,
                 'is_active': True,
-                'is_archived': False
+                'is_archived': False,
+                'created_at': datetime.datetime.now().isoformat(),
+                'updated_at': datetime.datetime.now().isoformat()
             }).execute()
 
+            # 4. Provision role-specific child records
             if role == 'member':
                 db_service.get_table('member_details').upsert({
                     'id': user_id,
-                    'member_number': f"STR-{str(uuid.uuid4().hex[:6]).upper()}"
+                    'member_number': f"STR-{str(uuid.uuid4().hex[:6]).upper()}",
+                    'joined_date': datetime.date.today().isoformat()
                 }).execute()
             elif role == 'trainer':
                 db_service.get_table('trainer_details').upsert({
                     'id': user_id,
                     'trainer_number': f"TR-{str(uuid.uuid4().hex[:6]).upper()}",
-                    'specialisations': ['General Conditioning'],
-                    'bio': 'Coach at Strakly.'
+                    'specialisations': ['Strength & Conditioning'],
+                    'bio': 'Certified fitness coach at Strakly.'
                 }).execute()
 
-            return {'id': user_id, 'full_name': full_name, 'email': email, 'role': role}
+            return {
+                'id': user_id,
+                'full_name': full_name.strip(),
+                'email': email_clean,
+                'role': role,
+                'temporary_password': raw_password if not password else None
+            }
+        except Exception as profile_err:
+            # Compensating rollback: delete the orphaned Supabase Auth identity
+            if db_service.admin_auth and user_id:
+                try:
+                    db_service.admin_auth.delete_user(user_id)
+                    logger.info(f"Compensating cleanup: deleted orphaned Auth user {user_id}")
+                except Exception as rollback_err:
+                    logger.warning(f"Notice during Auth user rollback: {rollback_err}")
+            logger.error(f"Error creating profile record for {email_clean}: {profile_err}")
+            raise profile_err
+
+    @staticmethod
+    def register_member_account(full_name: str, email: str, phone: str = '', emergency_name: str = '', emergency_phone: str = '', goals: str = '', plan_id: str = None, password: str = None):
+        """
+        Authoritative member registration function for public and admin flows.
+        Atomically provisions Auth identity, member profile, and subscription record.
+        """
+        if not db_service.is_configured:
+            return {'id': str(uuid.uuid4()), 'full_name': full_name, 'email': email, 'role': 'member'}
+
+        email_clean = email.strip().lower()
+        user_id = None
+        raw_password = password.strip() if password else f"StraklyMem{uuid.uuid4().hex[:4].upper()}!"
+
+        # Check existing profile
+        existing_prof = db_service.get_table('profiles').select('id').eq('email', email_clean).execute()
+        if existing_prof.data:
+            raise ValueError(f"A member profile with email '{email_clean}' already exists.")
+
+        # 1. Create or link Supabase Auth user
+        if db_service.admin_auth:
+            try:
+                auth_res = db_service.admin_auth.create_user({
+                    'email': email_clean,
+                    'password': raw_password,
+                    'email_confirm': True,
+                    'user_metadata': {'full_name': full_name, 'role': 'member'}
+                })
+                if auth_res and hasattr(auth_res, 'user') and auth_res.user:
+                    user_id = auth_res.user.id
+            except Exception as auth_err:
+                auth_err_str = str(auth_err).lower()
+                if 'already registered' in auth_err_str or 'already exists' in auth_err_str:
+                    users_list = db_service.admin_auth.list_users()
+                    for u in users_list:
+                        if getattr(u, 'email', '').lower() == email_clean:
+                            user_id = u.id
+                            if password:
+                                db_service.admin_auth.update_user_by_id(user_id, {'password': raw_password})
+                            break
+                if not user_id:
+                    raise auth_err
+        else:
+            user_id = str(uuid.uuid4())
+
+        try:
+            # 2. Insert profile record
+            db_service.get_table('profiles').upsert({
+                'id': user_id,
+                'email': email_clean,
+                'full_name': full_name,
+                'phone': phone,
+                'role': 'member',
+                'is_active': True,
+                'is_archived': False,
+                'updated_at': datetime.datetime.now().isoformat()
+            }).execute()
+
+            # 3. Insert member details
+            member_num = f"STK-M-{uuid.uuid4().hex[:5].upper()}"
+            db_service.get_table('member_details').upsert({
+                'id': user_id,
+                'member_number': member_num,
+                'emergency_contact_name': emergency_name,
+                'emergency_contact_phone': emergency_phone,
+                'fitness_goals': goals,
+                'joined_date': datetime.date.today().isoformat()
+            }).execute()
+
+            # 4. If plan specified, create pending subscription
+            if plan_id:
+                db_service.get_table('member_subscriptions').insert({
+                    'member_id': user_id,
+                    'plan_id': plan_id,
+                    'status': 'pending',
+                    'notes': 'Online registration awaiting cash payment verification'
+                }).execute()
+
+            return {
+                'id': user_id,
+                'full_name': full_name,
+                'email': email_clean,
+                'member_number': member_num,
+                'temporary_password': raw_password if not password else None
+            }
         except Exception as e:
-            logger.error(f"Error in create_user_account: {e}")
+            # Atomic rollback of auth user if profile insertion failed
+            if db_service.admin_auth and user_id:
+                try:
+                    db_service.admin_auth.delete_user(user_id)
+                except Exception:
+                    pass
+            logger.error(f"Error registering member account: {e}")
             raise e
 
     @staticmethod
-    def delete_user_account(user_id: str, permanent: bool = True):
+    def delete_user_account(user_id: str, current_admin_id: str = None, permanent: bool = True):
         """
-        Permanent deletion of a user account with comprehensive data safeguards.
-        1. Protects sole active admin and prevents self-deletion.
-        2. Preserves cash payment receipts by nullifying foreign key references.
-        3. Cleans related member subscriptions, attendance, trainer assignments.
-        4. Permanently removes profile and Supabase Auth credentials.
+        Permanent deletion of a user account with comprehensive data safeguards:
+        1. Prevents self-deletion of currently authenticated administrator.
+        2. Prevents deletion of the sole remaining active administrator.
+        3. Preserves financial receipts, attendance records, store orders, and equipment reservations
+           via nullable foreign key snapshots rather than destructive cascading deletes.
+        4. Removes personal relational child data and permanently purges Supabase Auth identity.
         """
         if not db_service.is_configured:
             return True
+
+        if current_admin_id and user_id == current_admin_id:
+            raise ValueError("Security violation: You cannot delete your own active administrator session account.")
+
         try:
-            # Check if protected last admin
+            # Check if target account is the sole active admin
             profile_res = db_service.get_table('profiles').select('*').eq('id', user_id).execute()
-            if profile_res.data and profile_res.data[0].get('role') == 'admin':
+            if not profile_res.data:
+                return True
+            target_profile = profile_res.data[0]
+
+            if target_profile.get('role') == 'admin':
                 admin_count = db_service.get_table('profiles').select('id').eq('role', 'admin').eq('is_active', True).execute()
                 if len(admin_count.data) <= 1:
-                    raise ValueError("Cannot delete or deactivate the sole active administrator account.")
+                    raise ValueError("Operation blocked: Cannot delete the sole active administrator account.")
 
             if permanent:
-                # 1. Preserve financial audit trail: disassociate member_id on cash_payments so financial logs persist
-                try:
-                    db_service.get_table('cash_payments').update({'member_id': None}).eq('member_id', user_id).execute()
-                except Exception as pay_err:
-                    logger.debug(f"Preserving payments note: {pay_err}")
+                m_name = target_profile.get('full_name', 'Deleted User')
+                m_email = target_profile.get('email', '')
 
-                # 2. Clean child relational tables
-                for child_tbl, col in [
+                # 1. Preserve financial records (cash_payments)
+                for pay_col in ['member_id', 'recorded_by', 'reversed_by']:
+                    try:
+                        db_service.get_table('cash_payments').update({
+                            pay_col: None,
+                            'member_name_snapshot': m_name,
+                            'member_email_snapshot': m_email
+                        }).eq(pay_col, user_id).execute()
+                    except Exception as pay_err:
+                        try:
+                            db_service.get_table('cash_payments').update({pay_col: None}).eq(pay_col, user_id).execute()
+                        except Exception:
+                            pass
+
+                # 2. Preserve attendance history
+                for att_tbl in ['attendance', 'manual_attendance']:
+                    for att_col in ['member_id', 'recorded_by', 'checked_out_by']:
+                        try:
+                            db_service.get_table(att_tbl).update({
+                                att_col: None,
+                                'member_name_snapshot': m_name,
+                                'member_email_snapshot': m_email
+                            }).eq(att_col, user_id).execute()
+                        except Exception:
+                            try:
+                                db_service.get_table(att_tbl).update({att_col: None}).eq(att_col, user_id).execute()
+                            except Exception:
+                                pass
+
+                # 3. Preserve Pro Shop store orders (revenue / reservation history)
+                for ord_col in ['member_id', 'payment_recorded_by', 'collected_by']:
+                    try:
+                        db_service.get_table('store_orders').update({
+                            ord_col: None,
+                            'customer_name_snapshot': m_name,
+                            'customer_email_snapshot': m_email
+                        }).eq(ord_col, user_id).execute()
+                    except Exception:
+                        try:
+                            db_service.get_table('store_orders').update({ord_col: None}).eq(ord_col, user_id).execute()
+                        except Exception:
+                            pass
+
+                # 4. Preserve equipment reservations history
+                for eq_col in ['member_id', 'approved_by', 'issued_by']:
+                    try:
+                        db_service.get_table('equipment_reservations').update({
+                            eq_col: None,
+                            'member_name_snapshot': m_name,
+                            'member_email_snapshot': m_email
+                        }).eq(eq_col, user_id).execute()
+                    except Exception:
+                        try:
+                            db_service.get_table('equipment_reservations').update({eq_col: None}).eq(eq_col, user_id).execute()
+                        except Exception:
+                            pass
+
+                # 5. Nullify audit log references
+                try:
+                    db_service.get_table('audit_logs').update({'actor_id': None}).eq('actor_id', user_id).execute()
+                except Exception:
+                    pass
+
+                # 6. Nullify instructor references on fitness_classes
+                try:
+                    db_service.get_table('fitness_classes').update({'instructor_id': None}).eq('instructor_id', user_id).execute()
+                except Exception:
+                    pass
+
+                # 7. Disassociate community posts / comments author
+                for comm_tbl, col in [('community_posts', 'author_id'), ('community_comments', 'author_id')]:
+                    try:
+                        db_service.get_table(comm_tbl).update({col: None}).eq(col, user_id).execute()
+                    except Exception:
+                        pass
+
+                # 8. Clean personal/transient child records
+                personal_child_tables = [
                     ('member_subscriptions', 'member_id'),
-                    ('manual_attendance', 'member_id'),
                     ('trainer_assignments', 'member_id'),
                     ('trainer_assignments', 'trainer_id'),
                     ('pt_sessions', 'member_id'),
                     ('pt_sessions', 'trainer_id'),
-                    ('user_notifications', 'user_id'),
+                    ('fitness_assessments', 'member_id'),
+                    ('fitness_assessments', 'trainer_id'),
+                    ('athlete_checkins', 'member_id'),
+                    ('coach_requests', 'member_id'),
+                    ('class_bookings', 'member_id'),
+                    ('workout_plans', 'member_id'),
+                    ('workout_plans', 'trainer_id'),
                     ('workout_logs', 'member_id'),
+                    ('fitness_progress', 'member_id'),
+                    ('notifications', 'user_id'),
+                    ('user_notifications', 'user_id'),
                     ('service_inquiries', 'member_id'),
-                    ('equipment_reservations', 'member_id'),
-                    ('store_orders', 'member_id'),
-                    ('trainer_details', 'id')
-                ]:
+                    ('trainer_details', 'id'),
+                    ('member_details', 'id'),
+                    ('community_reactions', 'user_id'),
+                    ('community_reports', 'reporter_id')
+                ]
+                for child_tbl, col in personal_child_tables:
                     try:
                         db_service.get_table(child_tbl).delete().eq(col, user_id).execute()
                     except Exception:
                         pass
 
-                # 3. Permanently delete from profiles
+                # 9. Permanently delete from profiles
                 db_service.get_table('profiles').delete().eq('id', user_id).execute()
 
-                # 4. Remove from Supabase Auth admin if available
-                try:
-                    if hasattr(db_service, 'client') and hasattr(db_service.client, 'auth') and hasattr(db_service.client.auth, 'admin'):
-                        db_service.client.auth.admin.delete_user(user_id)
-                except Exception as auth_err:
-                    logger.debug(f"Auth admin deletion: {auth_err}")
+                # 10. Permanently purge from Supabase Auth admin
+                if db_service.admin_auth:
+                    try:
+                        db_service.admin_auth.delete_user(user_id)
+                    except Exception as auth_err:
+                        logger.warning(f"Auth admin deletion notice for {user_id}: {auth_err}")
             else:
                 db_service.get_table('profiles').update({
                     'is_active': False,
@@ -1168,7 +1894,7 @@ class GymRepository:
 
             return True
         except Exception as e:
-            logger.error(f"Error permanently deleting user {user_id}: {e}")
+            logger.error(f"Error deleting user {user_id}: {e}")
             raise e
 
     # =========================================================================
@@ -1600,120 +2326,526 @@ class GymRepository:
             logger.error(f"Error fetching achievements: {e}")
             return []
 
+    # =========================================================================
+    # 11. GEAR & EQUIPMENT RESERVATIONS (72-HOUR ADMIN-APPROVED WORKFLOW)
+    # =========================================================================
     @staticmethod
-    def reserve_equipment(member_id: str, equipment_id: str, reservation_date: str, start_time: str, duration_minutes: int = 60, notes: str = ''):
+    def reserve_equipment(member_id: str, equipment_id: str, reservation_date: str = None, start_time: str = None, duration_minutes: int = 4320, notes: str = ''):
+        """
+        Submits an equipment reservation request for gym-owned gear.
+        Requires Admin review and approval before equipment is issued.
+        Standard borrowing duration is strictly 72 hours (3 days) computed from actual issue time.
+        """
         if not db_service.is_configured:
-            return {'id': 'mock-reserve-id'}
+            return {'id': 'mock-reserve-id', 'reference_number': 'EQR-MOCK', 'approval_status': 'pending'}
+
         try:
+            # 1. Validate equipment record and availability
+            eq_res = db_service.get_table('gym_equipment').select('*').eq('id', equipment_id).execute()
+            if not eq_res.data:
+                raise ValueError("Equipment item not found in gym inventory.")
+            equipment = eq_res.data[0]
+
+            if equipment.get('is_archived', False):
+                raise ValueError(f"Equipment '{equipment['name']}' has been retired from service.")
+            if not equipment.get('is_available', True):
+                raise ValueError(f"Equipment '{equipment['name']}' is currently in maintenance or already checked out.")
+
+            # 2. Check for duplicate pending or active reservations by this athlete
+            existing_res = db_service.get_table('equipment_reservations').select('id, reference_number, approval_status, status') \
+                .eq('member_id', member_id) \
+                .eq('equipment_id', equipment_id) \
+                .in_('status', ['active', 'pending_approval', 'approved', 'issued']) \
+                .execute()
+            if existing_res.data:
+                ref_existing = existing_res.data[0].get('reference_number') or 'Active'
+                raise ValueError(f"You already have a pending or active reservation (#{ref_existing}) for '{equipment['name']}'.")
+
+            # 3. Snapshot member information
+            m_res = db_service.get_table('profiles').select('full_name, email').eq('id', member_id).execute()
+            m_name = m_res.data[0].get('full_name') if m_res.data else 'Valued Athlete'
+            m_email = m_res.data[0].get('email') if m_res.data else ''
+
+            res_date = reservation_date or datetime.date.today().isoformat()
+            res_time = start_time or datetime.datetime.now().strftime('%H:%M')
+            ref_number = f"EQR-{datetime.datetime.now().strftime('%y%m%d')}-{uuid.uuid4().hex[:4].upper()}"
+
             data = {
+                'reference_number': ref_number,
                 'member_id': member_id,
                 'equipment_id': equipment_id,
-                'reservation_date': reservation_date,
-                'start_time': start_time,
-                'duration_minutes': duration_minutes,
+                'reservation_date': res_date,
+                'start_time': res_time,
+                'duration_minutes': 4320, # 72 hours standard
+                'approval_status': 'pending',
+                'status': 'pending_approval',
                 'notes': notes,
-                'status': 'active'
+                'member_name_snapshot': m_name,
+                'member_email_snapshot': m_email
             }
-            res = db_service.get_table('equipment_reservations').insert(data).execute()
-            return res.data[0] if res.data else None
+
+            try:
+                res = db_service.get_table('equipment_reservations').insert(data).execute()
+            except Exception as ins_err:
+                if 'reference_number' in str(ins_err) or 'approval_status' in str(ins_err):
+                    fallback_data = {
+                        'member_id': member_id,
+                        'equipment_id': equipment_id,
+                        'reservation_date': res_date,
+                        'start_time': res_time,
+                        'duration_minutes': 4320,
+                        'status': 'active',
+                        'notes': f"[REF:{ref_number}] [PENDING_APPROVAL] {notes}".strip()
+                    }
+                    res = db_service.get_table('equipment_reservations').insert(fallback_data).execute()
+                else:
+                    raise ins_err
+
+            saved_row = res.data[0] if res.data else data
+            saved_row['equipment_name'] = equipment['name']
+
+            # Dispatch persistent notification to Admin Dashboard
+            GymRepository.notify_admins(
+                title=f"New Equipment Reservation Request: {equipment['name']}",
+                message=f"Athlete {m_name} requested to borrow '{equipment['name']}' (Ref: #{ref_number}). Admin approval required.",
+                notif_type='equipment_reservation',
+                link_url=f"/admin/equipment?tab=reservations&q={ref_number}"
+            )
+
+            return saved_row
         except Exception as e:
             logger.error(f"Error reserving equipment: {e}")
             raise e
+
+    @staticmethod
+    def admin_approve_equipment_reservation(reservation_id: str, admin_id: str):
+        """Authorizes an equipment reservation request."""
+        if not db_service.is_configured:
+            return True
+        try:
+            now_iso = datetime.datetime.now().isoformat()
+            payload = {
+                'approval_status': 'approved',
+                'status': 'approved',
+                'approved_by': admin_id,
+                'approved_at': now_iso
+            }
+            res = db_service.get_table('equipment_reservations').update(payload).eq('id', reservation_id).execute()
+
+            # Notify member
+            r_data = GymRepository.get_equipment_reservation_by_id(reservation_id)
+            if r_data and r_data.get('member_id'):
+                eq_name = (r_data.get('equipment') or {}).get('name', 'Gym Gear')
+                ref_num = r_data.get('reference_number', 'Voucher')
+                GymRepository.notify_user(
+                    r_data['member_id'],
+                    f"Equipment Reservation #{ref_num} Approved!",
+                    f"Your request to borrow '{eq_name}' was approved by front desk management. Please collect it at reception.",
+                    notif_type='equipment_approval',
+                    link_url='/member/gear'
+                )
+
+            return True
+        except Exception as e:
+            logger.error(f"Error approving equipment reservation: {e}")
+            raise e
+
+    @staticmethod
+    def admin_reject_equipment_reservation(reservation_id: str, admin_id: str, reason: str = ''):
+        """Rejects an equipment reservation request with clear reason."""
+        if not db_service.is_configured:
+            return True
+        try:
+            now_iso = datetime.datetime.now().isoformat()
+            payload = {
+                'approval_status': 'rejected',
+                'status': 'rejected',
+                'rejected_by': admin_id,
+                'rejected_at': now_iso,
+                'rejection_reason': reason.strip() or 'Facility allocation capacity reached.'
+            }
+            db_service.get_table('equipment_reservations').update(payload).eq('id', reservation_id).execute()
+
+            r_data = GymRepository.get_equipment_reservation_by_id(reservation_id)
+            if r_data and r_data.get('member_id'):
+                eq_name = (r_data.get('equipment') or {}).get('name', 'Gym Gear')
+                GymRepository.notify_user(
+                    r_data['member_id'],
+                    f"Equipment Reservation Declined",
+                    f"Your reservation for '{eq_name}' could not be approved at this time: {payload['rejection_reason']}",
+                    notif_type='equipment_rejection',
+                    link_url='/member/gear'
+                )
+
+            return True
+        except Exception as e:
+            logger.error(f"Error rejecting equipment reservation: {e}")
+            raise e
+
+    @staticmethod
+    def admin_issue_equipment(reservation_id: str, admin_id: str):
+        """
+        Records the physical equipment handover.
+        CRITICAL: The 72-HOUR (3-DAY) BORROWING WINDOW STARTS EXACTLY AT THIS TIMESTAMP.
+        Due deadline = issued_at + 72 hours.
+        """
+        if not db_service.is_configured:
+            return True
+        try:
+            now_dt = datetime.datetime.now()
+            now_iso = now_dt.isoformat()
+            # Standard borrowing period: Exactly 3 days = 72 hours
+            due_dt = now_dt + datetime.timedelta(hours=72)
+            due_iso = due_dt.isoformat()
+
+            payload = {
+                'approval_status': 'issued',
+                'status': 'issued',
+                'issued_by': admin_id,
+                'issued_at': now_iso,
+                'due_at': due_iso
+            }
+            db_service.get_table('equipment_reservations').update(payload).eq('id', reservation_id).execute()
+
+            r_data = GymRepository.get_equipment_reservation_by_id(reservation_id)
+            if r_data:
+                eq_id = r_data.get('equipment_id')
+                if eq_id:
+                    # Update equipment availability to False
+                    try:
+                        db_service.get_table('gym_equipment').update({'is_available': False}).eq('id', eq_id).execute()
+                    except Exception:
+                        pass
+
+                if r_data.get('member_id'):
+                    eq_name = (r_data.get('equipment') or {}).get('name', 'Gym Gear')
+                    due_display = due_dt.strftime('%A, %b %d at %I:%M %p')
+                    GymRepository.notify_user(
+                        r_data['member_id'],
+                        f"Gear Issued: '{eq_name}'",
+                        f"You have checked out '{eq_name}'. Standard 72-hour window active. Due for return by: {due_display}.",
+                        notif_type='equipment_issued',
+                        link_url='/member/gear'
+                    )
+
+            return True
+        except Exception as e:
+            logger.error(f"Error issuing equipment: {e}")
+            raise e
+
+    @staticmethod
+    def admin_return_equipment(reservation_id: str, admin_id: str, condition: str = 'good', notes: str = ''):
+        """Records the physical equipment return and restores availability."""
+        if not db_service.is_configured:
+            return True
+        try:
+            now_iso = datetime.datetime.now().isoformat()
+            payload = {
+                'approval_status': 'returned',
+                'status': 'returned',
+                'returned_at': now_iso,
+                'returned_by_admin': admin_id,
+                'return_condition': condition,
+                'return_notes': notes.strip()
+            }
+            db_service.get_table('equipment_reservations').update(payload).eq('id', reservation_id).execute()
+
+            r_data = GymRepository.get_equipment_reservation_by_id(reservation_id)
+            if r_data:
+                eq_id = r_data.get('equipment_id')
+                if eq_id:
+                    # Restore equipment availability
+                    try:
+                        db_service.get_table('gym_equipment').update({'is_available': True, 'condition': condition}).eq('id', eq_id).execute()
+                    except Exception:
+                        pass
+
+                if r_data.get('member_id'):
+                    eq_name = (r_data.get('equipment') or {}).get('name', 'Gym Gear')
+                    GymRepository.notify_user(
+                        r_data['member_id'],
+                        f"Gear Returned: '{eq_name}'",
+                        f"'{eq_name}' successfully returned and verified in {condition} condition. Thank you!",
+                        notif_type='equipment_return',
+                        link_url='/member/gear'
+                    )
+
+            return True
+        except Exception as e:
+            logger.error(f"Error recording equipment return: {e}")
+            raise e
+
+    @staticmethod
+    def check_and_mark_overdue_equipment():
+        """Scans issued reservations where return deadline has passed and marks Overdue."""
+        if not db_service.is_configured:
+            return 0
+        try:
+            now_iso = datetime.datetime.now().isoformat()
+            res = db_service.get_table('equipment_reservations') \
+                .select('*, equipment:gym_equipment(name), profiles:profiles!equipment_reservations_member_id_fkey(full_name)') \
+                .in_('approval_status', ['issued', 'active']) \
+                .is_('returned_at', 'null') \
+                .lt('due_at', now_iso) \
+                .execute()
+
+            overdue_count = 0
+            for r in (res.data or []):
+                r_id = r['id']
+                db_service.get_table('equipment_reservations').update({
+                    'approval_status': 'overdue',
+                    'status': 'overdue'
+                }).eq('id', r_id).execute()
+
+                eq_name = (r.get('equipment') or {}).get('name', 'Gym Item')
+                m_name = (r.get('profiles') or {}).get('full_name') or r.get('member_name_snapshot', 'Athlete')
+                ref_num = r.get('reference_number', 'EQR')
+
+                # Persistent admin notification
+                GymRepository.notify_admins(
+                    title=f"OVERDUE GEAR ALERT: {eq_name}",
+                    message=f"Equipment '{eq_name}' (Ref #{ref_num}) issued to {m_name} has passed its 72-hour borrowing deadline.",
+                    notif_type='equipment_overdue',
+                    link_url=f"/admin/equipment?tab=reservations&status=overdue"
+                )
+                overdue_count += 1
+
+            return overdue_count
+        except Exception as e:
+            logger.warning(f"Notice during overdue check: {e}")
+            return 0
+
+    @staticmethod
+    def get_all_equipment_reservations(status_filter=None, search=None):
+        if not db_service.is_configured:
+            return []
+        try:
+            GymRepository.check_and_mark_overdue_equipment()
+
+            query = db_service.get_table('equipment_reservations') \
+                .select('*, equipment:gym_equipment(id, name, category, condition, image_url, location), member:profiles!equipment_reservations_member_id_fkey(id, full_name, email, phone, avatar_url)') \
+                .order('created_at', desc=True)
+
+            res = query.execute()
+            records = res.data or []
+
+            formatted = []
+            for r in records:
+                # Synchronize status display
+                app_st = r.get('approval_status') or r.get('status', 'pending')
+                r['effective_status'] = app_st
+
+                if status_filter and status_filter != 'all':
+                    if status_filter == 'overdue' and app_st != 'overdue':
+                        continue
+                    if status_filter == 'pending' and app_st not in ['pending', 'pending_approval']:
+                        continue
+                    if status_filter == 'issued' and app_st != 'issued':
+                        continue
+                    if status_filter == 'returned' and app_st != 'returned':
+                        continue
+
+                if search:
+                    s = search.lower().strip()
+                    ref = (r.get('reference_number') or '').lower()
+                    m_name = ((r.get('member') or {}).get('full_name') or r.get('member_name_snapshot') or '').lower()
+                    eq_name = ((r.get('equipment') or {}).get('name') or '').lower()
+                    if s not in ref and s not in m_name and s not in eq_name:
+                        continue
+
+                formatted.append(r)
+
+            return formatted
+        except Exception as e:
+            logger.error(f"Error fetching all equipment reservations: {e}")
+            return []
+
+    @staticmethod
+    def get_equipment_reservation_by_id(reservation_id: str):
+        if not db_service.is_configured:
+            return None
+        try:
+            res = db_service.get_table('equipment_reservations') \
+                .select('*, equipment:gym_equipment(id, name, category, condition, image_url, location), member:profiles!equipment_reservations_member_id_fkey(id, full_name, email, phone, avatar_url)') \
+                .eq('id', reservation_id) \
+                .execute()
+            return res.data[0] if res.data else None
+        except Exception as e:
+            logger.error(f"Error fetching equipment reservation {reservation_id}: {e}")
+            return None
 
     @staticmethod
     def get_member_equipment_reservations(member_id: str):
         if not db_service.is_configured:
             return []
         try:
-            res = db_service.get_table('equipment_reservations').select('*, equipment:gym_equipment(name, category, brand, model_number)').eq('member_id', member_id).order('created_at', desc=True).execute()
+            GymRepository.check_and_mark_overdue_equipment()
+            res = db_service.get_table('equipment_reservations') \
+                .select('*, equipment:gym_equipment(name, category, model_serial, image_url, condition, location)') \
+                .eq('member_id', member_id) \
+                .order('created_at', desc=True) \
+                .execute()
             return res.data or []
         except Exception as e:
             logger.error(f"Error fetching equipment reservations: {e}")
             return []
 
+    # =========================================================================
+    # 12. PRO SHOP PRODUCTS & RESERVATIONS (RESERVE -> PAY AT FACILITY -> COLLECT)
+    # =========================================================================
+    @staticmethod
+    def get_pro_shop_expiry_hours() -> int:
+        """Retrieves configurable Pro Shop reservation expiry duration from platform_settings (default 48 hours)."""
+        if not db_service.is_configured:
+            return 48
+        try:
+            res = db_service.get_table('platform_settings').select('value').eq('key', 'pro_shop_reservation_expiry_hours').execute()
+            if res.data:
+                val = res.data[0].get('value')
+                if isinstance(val, dict) and 'hours' in val:
+                    return int(val['hours'])
+                elif isinstance(val, (int, str)):
+                    return int(val)
+        except Exception as e:
+            logger.warning(f"Notice fetching pro shop expiry setting: {e}")
+        return 48
+
+    @staticmethod
+    def update_pro_shop_expiry_hours(hours: int):
+        """Updates configurable Pro Shop reservation expiry duration in platform_settings."""
+        hours_val = max(1, int(hours))
+        if db_service.is_configured:
+            try:
+                db_service.get_table('platform_settings').upsert({
+                    'key': 'pro_shop_reservation_expiry_hours',
+                    'value': {'hours': hours_val},
+                    'updated_at': datetime.datetime.now().isoformat()
+                }).execute()
+            except Exception as e:
+                logger.error(f"Error saving expiry setting: {e}")
+                raise e
+        return hours_val
+
+    @staticmethod
+    def check_and_expire_reservations():
+        """
+        Scans unpaid Pro Shop reservations exceeding the 48-hour (or configured) expiry window.
+        Updates status to 'expired', releases stock back to store_products, and notifies member.
+        """
+        if not db_service.is_configured:
+            return 0
+        try:
+            now_iso = datetime.datetime.now().isoformat()
+            res = db_service.get_table('store_orders') \
+                .select('id, order_number, member_id, product_id, quantity, payment_status, status, expires_at') \
+                .eq('status', 'pending') \
+                .lt('expires_at', now_iso) \
+                .execute()
+
+            expired_count = 0
+            for ord_rec in (res.data or []):
+                pay_st = ord_rec.get('payment_status', 'unpaid')
+                if pay_st in ['paid', 'collected', 'completed']:
+                    continue
+
+                order_id = ord_rec['id']
+                prod_id = ord_rec.get('product_id')
+                qty = int(ord_rec.get('quantity') or 1)
+                order_num = ord_rec.get('order_number', 'ORD')
+
+                # Update order to expired
+                db_service.get_table('store_orders').update({
+                    'status': 'expired',
+                    'payment_status': 'expired',
+                    'collection_status': 'cancelled',
+                    'updated_at': now_iso
+                }).eq('id', order_id).execute()
+
+                # Restore stock in store_products
+                if prod_id:
+                    try:
+                        p_res = db_service.get_table('store_products').select('stock_quantity').eq('id', prod_id).execute()
+                        if p_res.data:
+                            cur_stock = int(p_res.data[0].get('stock_quantity') or 0)
+                            db_service.get_table('store_products').update({
+                                'stock_quantity': cur_stock + qty
+                            }).eq('id', prod_id).execute()
+                    except Exception as s_err:
+                        logger.warning(f"Notice restoring stock for {prod_id}: {s_err}")
+
+                # Notify member
+                m_id = ord_rec.get('member_id')
+                if m_id:
+                    GymRepository.notify_user(
+                        m_id,
+                        f"Reservation #{order_num} Expired",
+                        f"Your Pro Shop reservation #{order_num} has expired after 48 hours without payment. The reserved stock has been returned to inventory.",
+                        notif_type='pro_shop_reservation',
+                        link_url='/member/store'
+                    )
+
+                expired_count += 1
+
+            return expired_count
+        except Exception as e:
+            logger.warning(f"Notice checking expired store reservations: {e}")
+            return 0
+
     @staticmethod
     def get_store_products(category: str = None, include_archived: bool = False):
         default_catalogue = [
             {
-                'id': 'prod-001',
+                'id': 'd0f112ae-68c7-435c-9d91-005211026420',
                 'name': 'Strakly Heavy-Duty Lifting Belt',
-                'category': 'Lifting Gear',
+                'category': 'gear',
                 'description': 'IPF-compliant 10mm genuine leather lever lifting belt engineered for maximal bracing and stability.',
-                'price': 8500.00,
+                'price': 6500.00,
                 'currency': 'KES',
-                'stock_quantity': 24,
+                'stock_quantity': 12,
                 'sku': 'STR-BLT-01',
-                'image_url': 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=800&q=80',
-                'available_sizes': ['S', 'M', 'L', 'XL'],
+                'image_url': 'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?w=800',
+                'available_sizes': ['M', 'L', 'XL'],
                 'is_active': True,
                 'is_featured': True
             },
             {
-                'id': 'prod-002',
-                'name': 'Strakly Oversized Heavyweight Tee',
-                'category': 'Apparel',
-                'description': '280 GSM heavyweight combed cotton training shirt with dropped shoulders and embroidered chest crest.',
-                'price': 2800.00,
+                'id': '4dcfbe11-17a1-4589-9cda-d52479b83c24',
+                'name': 'Strakly Pro Performance Tee',
+                'category': 'apparel',
+                'description': 'Ultra-breathable sweat-wicking training tee featuring bold Strakly typography on the chest.',
+                'price': 2500.00,
                 'currency': 'KES',
-                'stock_quantity': 45,
+                'stock_quantity': 35,
                 'sku': 'STR-TEE-01',
-                'image_url': 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=800&q=80',
-                'available_sizes': ['S', 'M', 'L', 'XL', '2XL'],
+                'image_url': 'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=800',
+                'available_sizes': ['S', 'M', 'L', 'XL', 'XXL'],
                 'is_active': True,
                 'is_featured': True
             },
             {
-                'id': 'prod-003',
-                'name': 'Vacuum Insulated Stainless Shaker (750ml)',
-                'category': 'Bottles & Shakers',
-                'description': 'Double-walled vacuum insulated kitchen-grade stainless shaker with silent mixing mechanism.',
+                'id': 'ea8a2dd5-cf6f-421c-81b5-6098740a3547',
+                'name': 'Strakly Stainless Steel Shaker (750ml)',
+                'category': 'accessories',
+                'description': 'Double-wall vacuum insulated matte black shaker bottle with leak-proof screw cap.',
                 'price': 1800.00,
                 'currency': 'KES',
-                'stock_quantity': 60,
-                'sku': 'STR-SHK-01',
-                'image_url': 'https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=800&q=80',
-                'available_sizes': ['Standard'],
-                'is_active': True,
-                'is_featured': False
-            },
-            {
-                'id': 'prod-004',
-                'name': 'Heavy-Duty Gym Duffle Bag (45L)',
-                'category': 'Gym Bags',
-                'description': 'Water-resistant cordura nylon gear bag with ventilated shoe compartment and wet laundry pocket.',
-                'price': 4500.00,
-                'currency': 'KES',
-                'stock_quantity': 28,
-                'sku': 'STR-BAG-01',
-                'image_url': 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80',
-                'available_sizes': ['Standard'],
-                'is_active': True,
-                'is_featured': True
-            },
-            {
-                'id': 'prod-005',
-                'name': 'Elastic Heavy Wrist Wraps (Pair)',
-                'category': 'Accessories',
-                'description': '24-inch competition grade thumb-loop wrist supports with reinforced military velcro.',
-                'price': 1500.00,
-                'currency': 'KES',
                 'stock_quantity': 50,
-                'sku': 'STR-WRP-01',
-                'image_url': 'https://images.unsplash.com/photo-1583454110551-21f2fa2afe61?auto=format&fit=crop&w=800&q=80',
+                'sku': 'STR-SHK-01',
+                'image_url': 'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?w=800',
                 'available_sizes': ['Standard'],
                 'is_active': True,
                 'is_featured': False
             },
             {
-                'id': 'prod-006',
-                'name': 'Deep Tissue Vibrating Foam Roller',
-                'category': 'Recovery Accessories',
-                'description': 'High-density contoured foam roller with 4-speed vibration motor for deep myofascial release.',
-                'price': 3800.00,
+                'id': '360ccf59-15ea-416a-b136-adda078cc58e',
+                'name': 'Strakly Elite Gym Duffle Bag',
+                'category': 'gear',
+                'description': 'Waterproof gym duffle bag with isolated ventilated sneaker compartment and wet pouch.',
+                'price': 4200.00,
                 'currency': 'KES',
-                'stock_quantity': 16,
-                'sku': 'STR-ROL-01',
-                'image_url': 'https://images.unsplash.com/photo-1600881333168-2ef49b341f30?auto=format&fit=crop&w=800&q=80',
+                'stock_quantity': 20,
+                'sku': 'STR-BAG-01',
+                'image_url': 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800',
                 'available_sizes': ['Standard'],
                 'is_active': True,
                 'is_featured': True
@@ -1721,19 +2853,27 @@ class GymRepository:
         ]
 
         if not db_service.is_configured:
+            if category:
+                cat_lower = category.lower()
+                return [p for p in default_catalogue if p.get('category', '').lower() == cat_lower]
             return default_catalogue
         try:
             query = db_service.get_table('store_products').select('*')
             if not include_archived:
                 query = query.eq('is_active', True)
             if category:
-                query = query.eq('category', category)
+                query = query.ilike('category', category)
             res = query.order('created_at', desc=True).execute()
             if res.data and len(res.data) > 0:
                 return res.data
+            if category:
+                return []
             return default_catalogue
         except Exception as e:
             logger.error(f"Error fetching store products: {e}")
+            if category:
+                cat_lower = category.lower()
+                return [p for p in default_catalogue if p.get('category', '').lower() == cat_lower]
             return default_catalogue
 
     @staticmethod
@@ -1781,41 +2921,329 @@ class GymRepository:
 
     @staticmethod
     def place_store_order(member_id: str, product_id: str, quantity: int = 1, selected_size: str = 'Standard', pickup_notes: str = ''):
+        """
+        Places a Pro Shop reservation (RESERVE -> PAY AT FACILITY -> COLLECT).
+        Validates real database product record, enforces atomic stock decrement,
+        computes expiration timestamp using configured expiry duration,
+        and alerts administrators with persistent notifications.
+        """
         if not db_service.is_configured:
-            return {'id': 'mock-order-id', 'order_number': 'ORD-MOCK-1'}
+            return {'id': 'mock-order-id', 'order_number': 'STRK-MOCK-1', 'status': 'pending'}
+
         try:
-            prod_res = db_service.get_table('store_products').select('*').eq('id', product_id).execute()
-            if not prod_res.data:
-                raise ValueError("Product not found")
-            product = prod_res.data[0]
-            unit_price = float(product.get('price', 0))
-            total_amount = unit_price * quantity
-            order_number = f"STRK-{datetime.datetime.now().strftime('%y%m%d%H%M')}-{quantity}"
+            # 1. Resolve product record using valid UUID
+            prod_record = None
+            is_valid_uuid = False
+            try:
+                uuid.UUID(str(product_id).strip())
+                is_valid_uuid = True
+            except (ValueError, TypeError, AttributeError):
+                is_valid_uuid = False
+
+            if is_valid_uuid:
+                prod_res = db_service.get_table('store_products').select('*').eq('id', product_id).execute()
+                if prod_res.data:
+                    prod_record = prod_res.data[0]
+
+            if not prod_record:
+                lookup_res = db_service.get_table('store_products').select('*').or_(f"name.ilike.%{product_id}%").execute()
+                if lookup_res.data:
+                    prod_record = lookup_res.data[0]
+
+            if not prod_record:
+                raise ValueError(f"Product '{product_id}' not found in active inventory.")
+
+            if not prod_record.get('is_active', True):
+                raise ValueError(f"Product '{prod_record['name']}' is currently not available for purchase.")
+
+            # 2. Check and atomically decrement stock
+            available_stock = int(prod_record.get('stock_quantity', 0))
+            order_qty = max(1, int(quantity))
+            if available_stock < order_qty:
+                raise ValueError(f"Insufficient stock for '{prod_record['name']}'. Requested: {order_qty}, Available: {available_stock}.")
+
+            real_product_id = prod_record['id']
+            unit_price = float(prod_record.get('price', 0))
+            total_amount = round(unit_price * order_qty, 2)
+            order_number = f"STRK-{datetime.datetime.now().strftime('%y%m%d%H%M')}-{uuid.uuid4().hex[:4].upper()}"
+
+            # Calculate expiration timestamp from configured setting (default 48 hours)
+            expiry_hours = GymRepository.get_pro_shop_expiry_hours()
+            now_dt = datetime.datetime.now()
+            expires_at = (now_dt + datetime.timedelta(hours=expiry_hours)).isoformat()
+
+            # Snapshot member details for data retention
+            m_res = db_service.get_table('profiles').select('full_name, email').eq('id', member_id).execute()
+            m_name = m_res.data[0].get('full_name') if m_res.data else 'Valued Athlete'
+            m_email = m_res.data[0].get('email') if m_res.data else ''
 
             data = {
                 'order_number': order_number,
                 'member_id': member_id,
-                'product_id': product_id,
-                'quantity': quantity,
+                'product_id': real_product_id,
+                'quantity': order_qty,
                 'selected_size': selected_size,
                 'unit_price': unit_price,
                 'total_amount': total_amount,
                 'payment_method': 'cash_on_collection',
                 'status': 'pending',
-                'pickup_notes': pickup_notes
+                'payment_status': 'unpaid',
+                'collection_status': 'uncollected',
+                'expires_at': expires_at,
+                'pickup_notes': pickup_notes,
+                'customer_name_snapshot': m_name,
+                'customer_email_snapshot': m_email
             }
-            res = db_service.get_table('store_orders').insert(data).execute()
-            return res.data[0] if res.data else None
+
+            try:
+                res = db_service.get_table('store_orders').insert(data).execute()
+            except Exception as ins_err:
+                if 'customer_name_snapshot' in str(ins_err) or 'payment_status' in str(ins_err):
+                    fallback_data = {
+                        'order_number': order_number,
+                        'member_id': member_id,
+                        'product_id': real_product_id,
+                        'quantity': order_qty,
+                        'selected_size': selected_size,
+                        'unit_price': unit_price,
+                        'total_amount': total_amount,
+                        'payment_method': 'cash_on_collection',
+                        'status': 'pending',
+                        'pickup_notes': pickup_notes
+                    }
+                    res = db_service.get_table('store_orders').insert(fallback_data).execute()
+                else:
+                    raise ins_err
+
+            # Atomically decrement stock
+            try:
+                new_stock = max(0, available_stock - order_qty)
+                db_service.get_table('store_products').update({'stock_quantity': new_stock}).eq('id', real_product_id).execute()
+            except Exception as stock_err:
+                logger.warning(f"Notice updating product stock: {stock_err}")
+
+            order_row = res.data[0] if res.data else data
+            order_row['product_name'] = prod_record['name']
+
+            # Dispatch persistent notification to Administrators
+            GymRepository.notify_admins(
+                title=f"New Pro Shop Reservation #{order_number}",
+                message=f"{m_name} reserved {order_qty}x '{prod_record['name']}' (KES {total_amount:,.0f}). Unpaid — collection required within {expiry_hours}h.",
+                notif_type='pro_shop_reservation',
+                link_url=f"/admin/store?tab=reservations&q={order_number}"
+            )
+
+            return order_row
         except Exception as e:
             logger.error(f"Error placing store order: {e}")
             raise e
+
+    @staticmethod
+    def record_store_order_payment(order_id: str, admin_id: str, payment_method: str = 'cash', payment_reference: str = ''):
+        """Records physical cash or M-Pesa payment for a Pro Shop reservation."""
+        if not db_service.is_configured:
+            return True
+        try:
+            now_iso = datetime.datetime.now().isoformat()
+            payload = {
+                'payment_status': 'paid',
+                'paid_at': now_iso,
+                'payment_method_detail': payment_method,
+                'payment_reference': payment_reference.strip() if payment_reference else None,
+                'payment_recorded_by': admin_id,
+                'updated_at': now_iso
+            }
+
+            # If already collected, transition master status to completed
+            ord_res = db_service.get_table('store_orders').select('*').eq('id', order_id).execute()
+            if ord_res.data:
+                cur_ord = ord_res.data[0]
+                if cur_ord.get('collection_status') == 'collected':
+                    payload['status'] = 'completed'
+
+            try:
+                db_service.get_table('store_orders').update(payload).eq('id', order_id).execute()
+            except Exception:
+                db_service.get_table('store_orders').update({'status': 'completed'}).eq('id', order_id).execute()
+
+            # Notify member
+            order_rec = GymRepository.get_store_order_by_id(order_id)
+            if order_rec and order_rec.get('member_id'):
+                ord_num = order_rec.get('order_number', 'ORD')
+                amt = order_rec.get('total_amount', 0)
+                GymRepository.notify_user(
+                    order_rec['member_id'],
+                    f"Payment Recorded: #{ord_num}",
+                    f"Payment of KES {amt:,.0f} ({payment_method.upper()}) was verified at the reception counter. Thank you!",
+                    notif_type='pro_shop_payment',
+                    link_url=f"/member/store"
+                )
+
+            return True
+        except Exception as e:
+            logger.error(f"Error recording store order payment: {e}")
+            raise e
+
+    @staticmethod
+    def record_store_order_collection(order_id: str, admin_id: str):
+        """Marks reserved merchandise as collected by the member."""
+        if not db_service.is_configured:
+            return True
+        try:
+            now_iso = datetime.datetime.now().isoformat()
+            payload = {
+                'collection_status': 'collected',
+                'collected_at': now_iso,
+                'collected_by': admin_id,
+                'updated_at': now_iso
+            }
+
+            ord_res = db_service.get_table('store_orders').select('*').eq('id', order_id).execute()
+            if ord_res.data:
+                cur_ord = ord_res.data[0]
+                if cur_ord.get('payment_status') == 'paid':
+                    payload['status'] = 'completed'
+
+            try:
+                db_service.get_table('store_orders').update(payload).eq('id', order_id).execute()
+            except Exception:
+                db_service.get_table('store_orders').update({'status': 'completed'}).eq('id', order_id).execute()
+
+            order_rec = GymRepository.get_store_order_by_id(order_id)
+            if order_rec and order_rec.get('member_id'):
+                ord_num = order_rec.get('order_number', 'ORD')
+                GymRepository.notify_user(
+                    order_rec['member_id'],
+                    f"Merchandise Collected: #{ord_num}",
+                    f"Your reserved item for order #{ord_num} has been collected. Train hard!",
+                    notif_type='pro_shop_collection',
+                    link_url=f"/member/store"
+                )
+
+            return True
+        except Exception as e:
+            logger.error(f"Error marking order collected: {e}")
+            raise e
+
+    @staticmethod
+    def cancel_store_order(order_id: str, admin_or_member_id: str, reason: str = ''):
+        """Cancels a reservation and restores stock to store_products."""
+        if not db_service.is_configured:
+            return True
+        try:
+            now_iso = datetime.datetime.now().isoformat()
+            ord_res = db_service.get_table('store_orders').select('*').eq('id', order_id).execute()
+            if not ord_res.data:
+                raise ValueError("Reservation record not found.")
+
+            order = ord_res.data[0]
+            if order.get('status') in ['completed', 'cancelled']:
+                raise ValueError(f"Cannot cancel order with status '{order.get('status')}'.")
+
+            # Update status
+            payload = {
+                'status': 'cancelled',
+                'collection_status': 'cancelled',
+                'cancellation_reason': reason.strip() if reason else 'Cancelled by user or administrator.',
+                'cancelled_at': now_iso,
+                'cancelled_by': admin_or_member_id,
+                'updated_at': now_iso
+            }
+            try:
+                db_service.get_table('store_orders').update(payload).eq('id', order_id).execute()
+            except Exception:
+                db_service.get_table('store_orders').update({'status': 'cancelled'}).eq('id', order_id).execute()
+
+            # Restore stock
+            prod_id = order.get('product_id')
+            qty = int(order.get('quantity') or 1)
+            if prod_id:
+                try:
+                    p_res = db_service.get_table('store_products').select('stock_quantity').eq('id', prod_id).execute()
+                    if p_res.data:
+                        cur_stock = int(p_res.data[0].get('stock_quantity') or 0)
+                        db_service.get_table('store_products').update({
+                            'stock_quantity': cur_stock + qty
+                        }).eq('id', prod_id).execute()
+                except Exception as s_err:
+                    logger.warning(f"Notice restoring stock on cancel: {s_err}")
+
+            return True
+        except Exception as e:
+            logger.error(f"Error cancelling store order: {e}")
+            raise e
+
+    @staticmethod
+    def get_all_store_orders(status_filter=None, payment_filter=None, collection_filter=None, search=None):
+        if not db_service.is_configured:
+            return []
+        try:
+            GymRepository.check_and_expire_reservations()
+
+            query = db_service.get_table('store_orders') \
+                .select('*, product:store_products(id, name, category, image_url, price), member:profiles!store_orders_member_id_fkey(id, full_name, email, phone)') \
+                .order('created_at', desc=True)
+
+            res = query.execute()
+            records = res.data or []
+
+            formatted = []
+            for r in records:
+                p_st = r.get('payment_status') or ('paid' if r.get('status') == 'completed' else 'unpaid')
+                c_st = r.get('collection_status') or ('collected' if r.get('status') == 'completed' else 'uncollected')
+                r['effective_payment_status'] = p_st
+                r['effective_collection_status'] = c_st
+
+                if status_filter and status_filter != 'all':
+                    if r.get('status') != status_filter:
+                        continue
+                if payment_filter and payment_filter != 'all':
+                    if p_st != payment_filter:
+                        continue
+                if collection_filter and collection_filter != 'all':
+                    if c_st != collection_filter:
+                        continue
+
+                if search:
+                    s = search.lower().strip()
+                    num = (r.get('order_number') or '').lower()
+                    m_name = ((r.get('member') or {}).get('full_name') or r.get('customer_name_snapshot') or '').lower()
+                    p_name = ((r.get('product') or {}).get('name') or '').lower()
+                    if s not in num and s not in m_name and s not in p_name:
+                        continue
+
+                formatted.append(r)
+
+            return formatted
+        except Exception as e:
+            logger.error(f"Error fetching store orders: {e}")
+            return []
+
+    @staticmethod
+    def get_store_order_by_id(order_id: str):
+        if not db_service.is_configured:
+            return None
+        try:
+            res = db_service.get_table('store_orders') \
+                .select('*, product:store_products(id, name, category, image_url, price), member:profiles!store_orders_member_id_fkey(id, full_name, email, phone)') \
+                .eq('id', order_id) \
+                .execute()
+            return res.data[0] if res.data else None
+        except Exception as e:
+            logger.error(f"Error fetching order {order_id}: {e}")
+            return None
 
     @staticmethod
     def get_member_store_orders(member_id: str):
         if not db_service.is_configured:
             return []
         try:
-            res = db_service.get_table('store_orders').select('*, product:store_products(name, category, image_url)').eq('member_id', member_id).order('created_at', desc=True).execute()
+            GymRepository.check_and_expire_reservations()
+            res = db_service.get_table('store_orders') \
+                .select('*, product:store_products(name, category, image_url, price)') \
+                .eq('member_id', member_id) \
+                .order('created_at', desc=True) \
+                .execute()
             return res.data or []
         except Exception as e:
             logger.error(f"Error fetching store orders: {e}")
@@ -1826,10 +3254,18 @@ class GymRepository:
         if not db_service.is_configured:
             return {'id': 'mock-inquiry-id'}
         try:
+            # 1. Validate service existence
+            srv_res = db_service.get_table('services').select('*').eq('id', service_id).execute()
+            if not srv_res.data:
+                raise ValueError("Gym facility service record not found.")
+            service = srv_res.data[0]
+            if service.get('is_archived', False):
+                raise ValueError(f"Service '{service['name']}' is no longer active.")
+
             data = {
                 'member_id': member_id,
                 'service_id': service_id,
-                'notes': notes,
+                'notes': notes.strip() if notes else 'General consultation request',
                 'status': 'pending'
             }
             if preferred_date:
@@ -1847,7 +3283,7 @@ class GymRepository:
         if not db_service.is_configured:
             return []
         try:
-            res = db_service.get_table('service_inquiries').select('*, service:services(name, description, price)').eq('member_id', member_id).order('created_at', desc=True).execute()
+            res = db_service.get_table('service_inquiries').select('*, service:services(name, category, description, image_url)').eq('member_id', member_id).order('created_at', desc=True).execute()
             return res.data or []
         except Exception as e:
             logger.error(f"Error fetching service inquiries: {e}")

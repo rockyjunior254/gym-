@@ -1,155 +1,432 @@
 {% extends 'admin/layout.html' %}
 
-{% block title %}Attendance | {{ gym_settings.gym_name }}{% endblock %}
+{% block title %}Facility Attendance Management | {{ gym_settings.gym_name }}{% endblock %}
 
 {% block admin_content %}
 <div style="display: flex; flex-direction: column; gap: 24px;">
 
-  <!-- Page Header & Action Banner -->
+  <!-- Page Header -->
   <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
     <div>
-      <div style="font-size: 0.75rem; font-weight: 700; color: var(--primary-pink); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px;">
-        Facility Access Verification
+      <div style="font-size: 0.75rem; font-weight: 700; color: var(--primary-plum); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px;">
+        Facility Operations &bull; Reception Desk
       </div>
       <h1 style="font-family: var(--font-heading); font-size: 1.85rem; font-weight: 800; color: var(--text-ink); margin: 0; letter-spacing: -0.02em;">
-        Manual Front-Desk Attendance
+        Attendance &amp; Facility Access
       </h1>
-      <p style="margin: 4px 0 0; color: var(--text-muted); font-size: 0.9rem;">
-        Staff-recorded manual check-ins with verified member roster lookup.
+      <p style="margin: 4px 0 0; color: var(--text-secondary); font-size: 0.9rem;">
+        Staff-verified check-ins, automated session duration tracking, and facility capacity analytics.
       </p>
     </div>
-    <div>
-      <span class="badge badge-pink" style="padding: 6px 12px; font-size: 12px; font-weight: 600;">
-        <i data-lucide="check-circle" style="width: 14px; height: 14px; margin-right: 4px; display: inline-block; vertical-align: -2px;"></i>
-        {{ attendance|length }} Verified Today
-      </span>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <form method="GET" action="{{ url_for('admin.attendance') }}" style="display: flex; align-items: center; gap: 8px;">
+        <input type="date" name="date" value="{{ selected_date }}" class="form-control" style="height: 38px; font-size: 13px; padding: 6px 12px;" onchange="this.form.submit()">
+      </form>
+      <button class="btn btn-primary" onclick="scrollToCheckin()" style="display: inline-flex; align-items: center; gap: 8px;">
+        <i data-lucide="user-plus" style="width: 16px; height: 16px;"></i>
+        <span>Check In Athlete</span>
+      </button>
     </div>
   </div>
 
-  <!-- Manual Verification Notice -->
-  <div class="card" style="padding: 14px 18px; border-left: 4px solid var(--primary-pink);">
-    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <div style="width: 32px; height: 32px; border-radius: 8px; background: var(--primary-forest-tint); color: var(--primary-pink); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-          <i data-lucide="user-check" style="width: 16px; height: 16px;"></i>
+  <!-- KPI Stat Cards -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+    <div class="card" style="padding: 18px 20px; border-left: 4px solid #10B981; display: flex; align-items: center; gap: 16px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(16, 185, 129, 0.1); display: flex; align-items: center; justify-content: center; color: #10B981; flex-shrink: 0;">
+        <i data-lucide="user-check" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Currently Inside</div>
+        <div style="font-family: var(--font-heading); font-size: 1.65rem; font-weight: 800; color: var(--text-ink); line-height: 1.2;">{{ currently_inside|length }}</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding: 18px 20px; border-left: 4px solid var(--primary-plum); display: flex; align-items: center; gap: 16px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(74, 14, 78, 0.08); display: flex; align-items: center; justify-content: center; color: var(--primary-plum); flex-shrink: 0;">
+        <i data-lucide="users" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Total Visits Today</div>
+        <div style="font-family: var(--font-heading); font-size: 1.65rem; font-weight: 800; color: var(--text-ink); line-height: 1.2;">{{ attendance|length }}</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding: 18px 20px; border-left: 4px solid #3B82F6; display: flex; align-items: center; gap: 16px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(59, 130, 246, 0.1); display: flex; align-items: center; justify-content: center; color: #3B82F6; flex-shrink: 0;">
+        <i data-lucide="clock" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Avg Duration</div>
+        <div style="font-family: var(--font-heading); font-size: 1.65rem; font-weight: 800; color: var(--text-ink); line-height: 1.2;">
+          {{ analytics.avg_duration_minutes if analytics else '0' }} <span style="font-size: 0.9rem; font-weight: 600; color: var(--text-secondary);">min</span>
         </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding: 18px 20px; border-left: 4px solid #8B5CF6; display: flex; align-items: center; gap: 16px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(139, 92, 246, 0.1); display: flex; align-items: center; justify-content: center; color: #8B5CF6; flex-shrink: 0;">
+        <i data-lucide="activity" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Peak Rush Hour</div>
+        <div style="font-family: var(--font-heading); font-size: 1.65rem; font-weight: 800; color: var(--text-ink); line-height: 1.2;">
+          {{ analytics.peak_hour_display if analytics and analytics.peak_hour_display else '17:00' }}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Grid: Check-In Station & Roster Views -->
+  <div style="display: grid; grid-template-columns: 340px 1fr; gap: 24px; align-items: start;">
+    
+    <!-- Front Desk Check-In Station Form -->
+    <div id="checkinStationCard" class="card" style="padding: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border-line);">
         <div>
-          <div style="font-weight: 700; color: var(--text-ink); font-size: 0.9rem;">Front-Desk Human Verification Protocol</div>
-          <div style="font-size: 0.8rem; color: var(--text-muted);">Direct front-desk staff confirmation of member identity and active membership validity at entry desk.</div>
+          <h3 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; margin: 0; color: var(--text-ink);">Record Member Entry</h3>
+          <p style="font-size: 0.78rem; color: var(--text-secondary); margin: 2px 0 0 0;">Front desk verification station</p>
         </div>
+        <span class="badge badge-plum" style="font-size: 11px;">Verification Active</span>
       </div>
-      <div style="display: flex; gap: 6px;">
-        <span class="badge badge-pink" style="font-size: 11px;">Manual Check-In</span>
-        <span class="badge badge-neutral" style="font-size: 11px;">Desk Audited</span>
-      </div>
-    </div>
-  </div>
 
-  <!-- Main Grid: Check-In Entry Form & Today's Attendance Table -->
-  <div style="display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start;">
-    <!-- Manual Check-In Station Form -->
-    <div class="card" style="padding: 20px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border-line);">
-        <h3 style="font-family: var(--font-heading); font-size: 1.05rem; font-weight: 700; margin: 0; color: var(--text-ink);">Record Member Entry</h3>
-        <span class="badge badge-pink" style="font-size: 10.5px;">Desk Station</span>
+      <div style="background: rgba(74, 14, 78, 0.04); border: 1px solid rgba(74, 14, 78, 0.12); border-radius: 8px; padding: 12px; margin-bottom: 16px; font-size: 0.78rem; color: var(--text-secondary); line-height: 1.45;">
+        <strong style="color: var(--primary-plum);">Access Policy:</strong> Only athletes with an active, paid, non-expired membership pass eligibility check. No administrative bypass is permitted.
       </div>
 
       <form method="POST" action="{{ url_for('admin.attendance') }}">
-        <div class="form-group">
-          <label class="form-label" for="member_search">Filter Member List</label>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="member_search">Filter Member Roster</label>
           <div style="position: relative;">
-            <input type="text" id="member_search" class="form-control" placeholder="Type member name..." oninput="filterMemberSelect(this.value)" style="padding-left: 36px;">
+            <input type="text" id="member_search" class="form-control" placeholder="Search by athlete name..." oninput="filterMemberSelect(this.value)" style="padding-left: 36px;">
             <i data-lucide="search" style="position: absolute; left: 12px; top: 11px; width: 15px; height: 15px; color: var(--text-muted);"></i>
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="member_id">Select Verified Member <span style="color: var(--accent-rose);">*</span></label>
-          <select id="member_id" name="member_id" class="form-control" required size="6" style="height: auto; max-height: 180px; font-size: 0.85rem; padding: 6px;">
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" for="member_id">Select Athlete <span style="color: #EF4444;">*</span></label>
+          <select id="member_id" name="member_id" class="form-control" required size="7" style="height: auto; max-height: 200px; font-size: 0.85rem; padding: 6px;">
             {% for m in members %}
-              <option value="{{ m.id }}">{{ m.full_name }} ({{ m.member_details.member_number if m.member_details else 'STK-Member' }})</option>
+              <option value="{{ m.id }}">{{ m.full_name }} ({{ m.email }})</option>
             {% endfor %}
           </select>
-          <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 4px;">Click to highlight arriving member from verified directory.</div>
+          <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">Click athlete to verify active membership pass.</div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="att_notes">Locker Number / Front Desk Notes</label>
-          <input type="text" id="att_notes" name="notes" class="form-control" placeholder="e.g. Locker #18, Towel issued">
+        <div class="form-group" style="margin-bottom: 18px;">
+          <label class="form-label" for="att_notes">Locker Number / Reception Notes</label>
+          <input type="text" id="att_notes" name="notes" class="form-control" placeholder="e.g. Locker #24, Towel issued">
         </div>
 
-        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 10px;">
-          <i data-lucide="check" style="width: 15px; height: 15px;"></i>
-          <span>Confirm Verified Entry</span>
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; height: 42px; font-weight: 700;">
+          <i data-lucide="check-circle" style="width: 16px; height: 16px;"></i>
+          <span>Verify &amp; Check In</span>
         </button>
       </form>
     </div>
 
-    <!-- Today's Attendance Roster Table -->
-    <div class="card" style="padding: 20px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-        <div>
-          <h3 style="font-family: var(--font-heading); font-size: 1.05rem; font-weight: 700; margin: 0; color: var(--text-ink);">Today's Facility Check-Ins</h3>
-          <p style="font-size: 0.78rem; color: var(--text-muted); margin: 2px 0 0 0;">Real-time register of verified entries through reception</p>
+    <!-- Attendance Roster & Split Tabs -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+      
+      <!-- Split View Navigation Tabs -->
+      <div class="card" style="padding: 6px 12px;">
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" class="tab-btn active" id="tabBtnInside" onclick="switchAttendanceTab('inside')" style="padding: 8px 16px; border-radius: 8px; border: none; background: var(--primary-plum); color: #FFFFFF; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+            <i data-lucide="user-check" style="width: 15px; height: 15px;"></i>
+            <span>Currently Inside</span>
+            <span style="background: rgba(255,255,255,0.25); border-radius: 10px; padding: 2px 7px; font-size: 0.75rem;">{{ currently_inside|length }}</span>
+          </button>
+
+          <button type="button" class="tab-btn" id="tabBtnCompleted" onclick="switchAttendanceTab('completed')" style="padding: 8px 16px; border-radius: 8px; border: none; background: transparent; color: var(--text-secondary); font-weight: 600; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+            <i data-lucide="check-circle" style="width: 15px; height: 15px;"></i>
+            <span>Completed Sessions</span>
+            <span style="background: var(--bg-secondary); border-radius: 10px; padding: 2px 7px; font-size: 0.75rem;">{{ completed_sessions|length }}</span>
+          </button>
+
+          <button type="button" class="tab-btn" id="tabBtnAll" onclick="switchAttendanceTab('all')" style="padding: 8px 16px; border-radius: 8px; border: none; background: transparent; color: var(--text-secondary); font-weight: 600; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 8px;">
+            <i data-lucide="list" style="width: 15px; height: 15px;"></i>
+            <span>All Daily Records</span>
+            <span style="background: var(--bg-secondary); border-radius: 10px; padding: 2px 7px; font-size: 0.75rem;">{{ attendance|length }}</span>
+          </button>
         </div>
-        <span class="badge badge-pink" style="font-size: 11px;">{{ attendance|length }} Present Today</span>
       </div>
 
-      <div style="overflow-x: auto;">
-        <table class="table" style="width: 100%; border-collapse: collapse; font-size: 13px;">
-          <thead>
-            <tr style="text-align: left; border-bottom: 1px solid var(--border-line); color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;">
-              <th style="padding: 10px 12px;">Time</th>
-              <th style="padding: 10px 12px;">Member Name</th>
-              <th style="padding: 10px 12px;">Verification Status</th>
-              <th style="padding: 10px 12px;">Recorded By</th>
-              <th style="padding: 10px 12px;">Locker / Notes</th>
-              <th style="padding: 10px 12px; text-align: right;">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for a in attendance %}
-              <tr style="border-bottom: 1px solid var(--border-line);">
-                <td style="padding: 10px 12px; font-weight: 600; color: var(--text-muted);">
-                  {{ a.check_in_time[11:16] if a.check_in_time else '—' }}
-                </td>
-                <td style="padding: 10px 12px;">
-                  <strong style="color: var(--text-ink); display: block; font-weight: 600;">{{ a.profiles.full_name if a.profiles else 'Member' }}</strong>
-                  <span style="font-size: 11.5px; color: var(--text-muted);">{{ a.profiles.email if a.profiles else '' }}</span>
-                </td>
-                <td style="padding: 10px 12px;">
-                  <span class="badge badge-pink" style="font-size: 10.5px;">Verified Entry</span>
-                </td>
-                <td style="padding: 10px 12px; font-size: 12px; color: var(--text-muted);">
-                  {{ a.recorder.full_name if a.recorder else 'Desk Staff' }}
-                </td>
-                <td style="padding: 10px 12px; font-size: 12px; color: var(--text-ink);">
-                  {{ a.notes or '—' }}
-                </td>
-                <td style="padding: 10px 12px; text-align: right;">
-                  <span class="badge badge-neutral" style="font-size: 11px;">Verified</span>
-                </td>
-              </tr>
-            {% else %}
-              <tr>
-                <td colspan="6" style="text-align: center; padding: 40px 16px;">
-                  <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted);">
-                    <i data-lucide="clipboard-check" style="width: 36px; height: 36px; opacity: 0.35; margin-bottom: 8px;"></i>
-                    <h4 style="font-size: 1rem; font-weight: 700; color: var(--text-ink); margin: 0 0 4px 0;">No Check-Ins Today</h4>
-                    <p style="font-size: 0.82rem; margin: 0;">Arrivals manually cleared at the front desk will appear here.</p>
-                  </div>
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+      <!-- Tab Content: Currently Inside -->
+      <div id="tabContentInside" class="card" style="padding: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <div>
+            <h3 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; margin: 0; color: var(--text-ink);">Athletes Currently on Floor</h3>
+            <p style="font-size: 0.78rem; color: var(--text-secondary); margin: 2px 0 0 0;">Active sessions awaiting front desk check-out</p>
+          </div>
+          <span class="badge badge-success" style="font-size: 12px; font-weight: 700;">{{ currently_inside|length }} Active Now</span>
+        </div>
+
+        {% if currently_inside %}
+          <div class="table-responsive">
+            <table class="table-custom">
+              <thead>
+                <tr>
+                  <th>Athlete Identity</th>
+                  <th>Check-In Time</th>
+                  <th>Time on Floor</th>
+                  <th>Desk Notes</th>
+                  <th>Checked In By</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for a in currently_inside %}
+                  <tr>
+                    <td>
+                      <div style="display: flex; align-items: center; gap: 10px;">
+                        <div style="width: 36px; height: 36px; border-radius: 50%; background: #DCFCE7; border: 1.5px solid #BBF7D0; display: flex; align-items: center; justify-content: center; font-size: 0.85rem; font-weight: 800; color: #166534; flex-shrink: 0;">
+                          {{ a.profiles.full_name[:2].upper() if a.profiles and a.profiles.full_name else 'AT' }}
+                        </div>
+                        <div>
+                          <strong style="color: var(--text-ink); font-size: 0.9rem; display: block;">{{ a.profiles.full_name if a.profiles else 'Athlete' }}</strong>
+                          <span style="font-size: 0.75rem; color: var(--text-secondary);">{{ a.profiles.email if a.profiles else '' }}</span>
+                        </div>
+                      </div>
+                    </td>
+                    <td style="font-weight: 600; color: var(--text-ink); font-size: 0.88rem;">
+                      {{ a.check_in_time[11:16] if a.check_in_time else '—' }}
+                    </td>
+                    <td>
+                      <span class="badge badge-lavender" style="font-weight: 700; font-size: 0.78rem;">
+                        <i data-lucide="clock" style="width: 12px; height: 12px; display: inline-block; vertical-align: -1px; margin-right: 3px;"></i>
+                        {{ a.elapsed_display or 'In Progress' }}
+                      </span>
+                    </td>
+                    <td style="font-size: 0.82rem; color: var(--text-secondary);">{{ a.notes or '—' }}</td>
+                    <td style="font-size: 0.8rem; color: var(--text-secondary);">{{ a.recorder.full_name if a.recorder else 'Desk Staff' }}</td>
+                    <td style="text-align: right;">
+                      <form method="POST" action="{{ url_for('admin.attendance_checkout', attendance_id=a.id) }}" style="display: inline-block; margin: 0;">
+                        <button type="submit" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem; background: #DCFCE7; color: #166534; border: 1px solid #BBF7D0; font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
+                          <i data-lucide="log-out" style="width: 14px; height: 14px;"></i>
+                          <span>Check Out</span>
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state" style="padding: 32px 16px;">
+            <div class="empty-icon">
+              <i data-lucide="user-minus" style="width: 36px; height: 36px; color: var(--text-muted);"></i>
+            </div>
+            <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-ink); margin: 0 0 4px 0;">No Athletes Currently Inside</h4>
+            <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0;">Record member check-in on the left to start session tracking.</p>
+          </div>
+        {% endif %}
       </div>
+
+      <!-- Tab Content: Completed Sessions -->
+      <div id="tabContentCompleted" class="card" style="padding: 20px; display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <div>
+            <h3 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; margin: 0; color: var(--text-ink);">Completed Workout Sessions</h3>
+            <p style="font-size: 0.78rem; color: var(--text-secondary); margin: 2px 0 0 0;">Checked out athlete sessions with computed session duration</p>
+          </div>
+          <span class="badge badge-neutral" style="font-size: 12px; font-weight: 700;">{{ completed_sessions|length }} Sessions Closed</span>
+        </div>
+
+        {% if completed_sessions %}
+          <div class="table-responsive">
+            <table class="table-custom">
+              <thead>
+                <tr>
+                  <th>Athlete Identity</th>
+                  <th>Entry Time</th>
+                  <th>Exit Time</th>
+                  <th>Total Duration</th>
+                  <th>Checked Out By</th>
+                  <th>Notes</th>
+                  <th style="text-align: right;">Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for c in completed_sessions %}
+                  <tr>
+                    <td>
+                      <strong style="color: var(--text-ink); font-size: 0.9rem; display: block;">{{ c.profiles.full_name if c.profiles else 'Athlete' }}</strong>
+                      <span style="font-size: 0.75rem; color: var(--text-secondary);">{{ c.profiles.email if c.profiles else '' }}</span>
+                    </td>
+                    <td style="font-size: 0.85rem; color: var(--text-ink);">{{ c.check_in_time[11:16] if c.check_in_time else '—' }}</td>
+                    <td style="font-size: 0.85rem; color: var(--text-ink);">{{ c.check_out_time[11:16] if c.check_out_time else '—' }}</td>
+                    <td>
+                      <span class="badge badge-plum" style="font-weight: 700; font-size: 0.78rem;">
+                        {{ c.duration_minutes }} min
+                      </span>
+                    </td>
+                    <td style="font-size: 0.8rem; color: var(--text-secondary);">{{ c.checkout_staff.full_name if c.checkout_staff else 'Desk Staff' }}</td>
+                    <td style="font-size: 0.82rem; color: var(--text-secondary);">{{ c.notes or '—' }}</td>
+                    <td style="text-align: right;">
+                      <button type="button" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;"
+                              data-id="{{ c.id }}"
+                              data-name="{{ c.profiles.full_name if c.profiles else 'Athlete' }}"
+                              data-in="{{ c.check_in_time[11:16] if c.check_in_time else '' }}"
+                              data-out="{{ c.check_out_time[11:16] if c.check_out_time else '' }}"
+                              data-notes="{{ c.notes or '' }}"
+                              onclick="openCorrectionModal(this)">
+                        <i data-lucide="edit-2" style="width: 12px; height: 12px;"></i>
+                        <span>Correct</span>
+                      </button>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state" style="padding: 32px 16px;">
+            <div class="empty-icon">
+              <i data-lucide="clipboard-check" style="width: 36px; height: 36px; color: var(--text-muted);"></i>
+            </div>
+            <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--text-ink); margin: 0 0 4px 0;">No Completed Sessions Recorded</h4>
+            <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0;">Completed athlete visits will appear here once checked out.</p>
+          </div>
+        {% endif %}
+      </div>
+
+      <!-- Tab Content: All Records -->
+      <div id="tabContentAll" class="card" style="padding: 20px; display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <div>
+            <h3 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; margin: 0; color: var(--text-ink);">All Daily Register Records</h3>
+            <p style="font-size: 0.78rem; color: var(--text-secondary); margin: 2px 0 0 0;">Unified access audit for {{ selected_date }}</p>
+          </div>
+          <span class="badge badge-plum" style="font-size: 12px;">{{ attendance|length }} Total</span>
+        </div>
+
+        {% if attendance %}
+          <div class="table-responsive">
+            <table class="table-custom">
+              <thead>
+                <tr>
+                  <th>Time In</th>
+                  <th>Time Out</th>
+                  <th>Athlete Name</th>
+                  <th>Status</th>
+                  <th>Duration</th>
+                  <th>Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in attendance %}
+                  <tr>
+                    <td style="font-weight: 600; color: var(--text-ink); font-size: 0.85rem;">{{ item.check_in_time[11:16] if item.check_in_time else '—' }}</td>
+                    <td style="font-size: 0.85rem; color: var(--text-secondary);">{{ item.check_out_time[11:16] if item.check_out_time else '—' }}</td>
+                    <td>
+                      <strong style="color: var(--text-ink); font-size: 0.9rem;">{{ item.profiles.full_name if item.profiles else 'Athlete' }}</strong>
+                    </td>
+                    <td>
+                      {% if item.is_inside %}
+                        <span class="badge badge-success" style="font-size: 0.75rem;">Inside</span>
+                      {% else %}
+                        <span class="badge badge-neutral" style="font-size: 0.75rem;">Completed</span>
+                      {% endif %}
+                    </td>
+                    <td style="font-size: 0.85rem; color: var(--text-ink);">{{ item.duration_minutes ~ ' min' if item.duration_minutes else 'Active' }}</td>
+                    <td style="font-size: 0.82rem; color: var(--text-secondary);">{{ item.notes or '—' }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state" style="padding: 32px 16px;">
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0;">No attendance records found for this date.</p>
+          </div>
+        {% endif %}
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Attendance Analytics & Hourly Distribution Chart -->
+  <div class="card" style="padding: 24px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+      <div>
+        <h3 style="font-family: var(--font-heading); font-size: 1.25rem; font-weight: 800; color: var(--text-ink); margin: 0;">Facility Peak Usage &amp; Hourly Influx</h3>
+        <p style="margin: 4px 0 0; font-size: 0.82rem; color: var(--text-secondary);">Hourly athlete check-in volume across operating facility hours</p>
+      </div>
+
+      <!-- Palette Controls -->
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary);">Chart Theme:</span>
+        <button type="button" class="btn btn-secondary" onclick="updateChartPalette('plum')" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 700; background: #F3E8FF; color: var(--primary-plum); border: 1px solid #E9D5FF;">
+          Lavender &bull; Plum
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="updateChartPalette('forest')" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 700; background: #DCFCE7; color: #166534; border: 1px solid #BBF7D0;">
+          Emerald Fresh
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="updateChartPalette('contrast')" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 700; background: #EEF2FF; color: #3730A3; border: 1px solid #C7D2FE;">
+          High Contrast
+        </button>
+      </div>
+    </div>
+
+    <div style="height: 260px; position: relative;">
+      <canvas id="attendanceHourlyChart"></canvas>
     </div>
   </div>
 
 </div>
 
+<!-- Modal: Correct Attendance Record -->
+<div id="correctionModal" class="modal-overlay">
+  <div class="modal-box" style="max-width: 480px;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; border-bottom: 1px solid var(--border-line); padding-bottom: 14px;">
+      <div>
+        <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--text-ink);">Audit &amp; Correct Attendance</h3>
+        <p style="margin: 4px 0 0; font-size: 0.82rem; color: var(--text-secondary);">Administrative adjustment for <strong id="correct_athlete_name" style="color: var(--primary-plum);"></strong></p>
+      </div>
+      <button type="button" onclick="closeModal('correctionModal')" style="background: transparent; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+    </div>
+    <form id="correctionForm" method="POST" action="">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label" for="corr_check_in">Correct Check-In (HH:MM)</label>
+            <input type="time" id="corr_check_in" name="check_in_time" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="corr_check_out">Correct Check-Out (HH:MM)</label>
+            <input type="time" id="corr_check_out" name="check_out_time" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="corr_notes">Locker / Session Notes</label>
+          <input type="text" id="corr_notes" name="notes" class="form-control">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="corr_reason">Reason for Administrative Correction *</label>
+          <input type="text" id="corr_reason" name="reason" class="form-control" placeholder="e.g. Member forgot to checkout at desk" required>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--border-line); padding-top: 16px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('correctionModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Correction</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
+function scrollToCheckin() {
+  const el = document.getElementById('checkinStationCard');
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const searchInput = document.getElementById('member_search');
+    if (searchInput) searchInput.focus();
+  }
+}
+
 function filterMemberSelect(val) {
   const filter = val.toLowerCase();
   const select = document.getElementById('member_id');
@@ -159,5 +436,125 @@ function filterMemberSelect(val) {
     options[i].style.display = text.includes(filter) ? '' : 'none';
   }
 }
+
+function switchAttendanceTab(tab) {
+  const insideTab = document.getElementById('tabContentInside');
+  const completedTab = document.getElementById('tabContentCompleted');
+  const allTab = document.getElementById('tabContentAll');
+  
+  const insideBtn = document.getElementById('tabBtnInside');
+  const completedBtn = document.getElementById('tabBtnCompleted');
+  const allBtn = document.getElementById('tabBtnAll');
+
+  const inactiveStyle = "padding: 8px 16px; border-radius: 8px; border: none; background: transparent; color: var(--text-secondary); font-weight: 600; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 8px;";
+  const activeStyle = "padding: 8px 16px; border-radius: 8px; border: none; background: var(--primary-plum); color: #FFFFFF; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 8px;";
+
+  insideTab.style.display = 'none';
+  completedTab.style.display = 'none';
+  allTab.style.display = 'none';
+
+  insideBtn.style.cssText = inactiveStyle;
+  completedBtn.style.cssText = inactiveStyle;
+  allBtn.style.cssText = inactiveStyle;
+
+  if (tab === 'inside') {
+    insideTab.style.display = 'block';
+    insideBtn.style.cssText = activeStyle;
+  } else if (tab === 'completed') {
+    completedTab.style.display = 'block';
+    completedBtn.style.cssText = activeStyle;
+  } else {
+    allTab.style.display = 'block';
+    allBtn.style.cssText = activeStyle;
+  }
+}
+
+function openCorrectionModal(btn) {
+  const form = document.getElementById('correctionForm');
+  form.action = '/admin/attendance/correct/' + btn.dataset.id;
+  document.getElementById('correct_athlete_name').textContent = btn.dataset.name;
+  document.getElementById('corr_check_in').value = btn.dataset.in || '';
+  document.getElementById('corr_check_out').value = btn.dataset.out || '';
+  document.getElementById('corr_notes').value = btn.dataset.notes || '';
+  openModal('correctionModal');
+}
+
+// Chart.js Setup
+let attendanceChart = null;
+const hourlyLabels = {{ (analytics.hourly_labels or ['06:00', '08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00', '22:00']) | tojson }};
+const hourlyData = {{ (analytics.hourly_counts or [0, 0, 0, 0, 0, 0, 0, 0, 0]) | tojson }};
+
+const palettes = {
+  plum: {
+    bg: 'rgba(74, 14, 78, 0.15)',
+    border: '#4A0E4E',
+    point: '#4A0E4E'
+  },
+  forest: {
+    bg: 'rgba(16, 185, 129, 0.15)',
+    border: '#10B981',
+    point: '#047857'
+  },
+  contrast: {
+    bg: 'rgba(59, 130, 246, 0.15)',
+    border: '#2563EB',
+    point: '#1D4ED8'
+  }
+};
+
+function initAttendanceChart() {
+  const ctx = document.getElementById('attendanceHourlyChart');
+  if (!ctx) return;
+
+  attendanceChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: hourlyLabels,
+      datasets: [{
+        label: 'Athletes Checked In',
+        data: hourlyData,
+        backgroundColor: palettes.plum.bg,
+        borderColor: palettes.plum.border,
+        borderWidth: 2.5,
+        fill: true,
+        tension: 0.35,
+        pointBackgroundColor: palettes.plum.point,
+        pointRadius: 4,
+        pointHoverRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        y: {
+          beginAtZero: true,
+          ticks: { precision: 0, font: { family: 'inherit' } },
+          grid: { color: 'rgba(0,0,0,0.05)' }
+        },
+        x: {
+          grid: { display: false },
+          ticks: { font: { family: 'inherit' } }
+        }
+      }
+    }
+  });
+}
+
+function updateChartPalette(theme) {
+  if (!attendanceChart) return;
+  const p = palettes[theme] || palettes.plum;
+  attendanceChart.data.datasets[0].backgroundColor = p.bg;
+  attendanceChart.data.datasets[0].borderColor = p.border;
+  attendanceChart.data.datasets[0].pointBackgroundColor = p.point;
+  attendanceChart.update();
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  initAttendanceChart();
+});
 </script>
 {% endblock %}

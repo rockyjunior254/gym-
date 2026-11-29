@@ -1,34 +1,34 @@
 {% extends 'member/layout.html' %}
 
-{% block page_title %}Gym Equipment &amp; Lockers{% endblock %}
-{% block page_subtitle %}Explore training equipment, inspect your assigned locker, and checkout specialty mobility gear{% endblock %}
+{% block page_title %}Gym Equipment &amp; Gear Borrowing{% endblock %}
+{% block page_subtitle %}Borrow specialty training gear, track return timelines, and manage locker storage{% endblock %}
 
 {% block member_content %}
 <div style="display: flex; flex-direction: column; gap: 24px;">
 
-  <!-- Distinct "My Locker" Card -->
+  <!-- Standard 72-Hour Gear Borrowing Policy Banner -->
   <div class="card" style="background: linear-gradient(135deg, var(--primary-plum-dark) 0%, var(--primary-plum) 100%); color: #FFFFFF; padding: 26px 30px; border-radius: 16px;">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
       <div style="display: flex; align-items: center; gap: 18px;">
-        <div style="width: 52px; height: 52px; border-radius: 14px; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; color: #FFFFFF;">
-          <i data-lucide="key" style="width: 26px; height: 26px;"></i>
+        <div style="width: 52px; height: 52px; border-radius: 14px; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; color: #FFFFFF; flex-shrink: 0;">
+          <i data-lucide="shield-check" style="width: 26px; height: 26px;"></i>
         </div>
         <div>
           <span style="font-size: 0.72rem; font-weight: 700; color: rgba(255,255,255,0.75); text-transform: uppercase; letter-spacing: 0.08em;">
-            FACILITY STORAGE
+            EQUIPMENT BORROWING PROTOCOL
           </span>
-          <h2 style="font-family: var(--font-heading); font-size: 1.6rem; font-weight: 800; margin: 4px 0 2px 0;">
-            My Locker Assignment
+          <h2 style="font-family: var(--font-heading); font-size: 1.55rem; font-weight: 800; margin: 4px 0 4px 0;">
+            Standard 3-Day (72 Hours) Gear Checkout
           </h2>
-          <p style="font-size: 0.85rem; color: rgba(255,255,255,0.85); margin: 0;">
-            Locker #42 &bull; East Wing Changing Pavilion &bull; Digital PIN Secured
+          <p style="font-size: 0.85rem; color: rgba(255,255,255,0.85); margin: 0; max-width: 650px; line-height: 1.45;">
+            All gear requests require <strong>Admin approval</strong>. Once approved, present your reservation voucher at the reception desk to receive the gear. The standard 72-hour borrowing timer begins at the exact moment staff issues the equipment.
           </p>
         </div>
       </div>
 
       <div style="display: flex; gap: 10px; align-items: center;">
-        <span class="badge" style="background: rgba(255,255,255,0.2); color: #FFFFFF; font-weight: 700; padding: 6px 12px;">
-          ACTIVE ALLOCATION
+        <span class="badge" style="background: rgba(255,255,255,0.2); color: #FFFFFF; font-weight: 700; padding: 8px 16px; font-size: 12px;">
+          72-HOUR STANDARD LOAN
         </span>
       </div>
     </div>
@@ -36,21 +36,76 @@
 
   <!-- Active Gear Reservations -->
   {% if reservations %}
-    <div class="card" style="border-left: 4px solid var(--primary-plum); padding: 20px;">
-      <h3 style="font-family: var(--font-heading); font-size: 1.1rem; font-weight: 800; margin: 0 0 14px 0; color: var(--text-ink);">My Active Equipment Reservations</h3>
-      <div style="display: flex; flex-direction: column; gap: 10px;">
-        {% for r in reservations %}
-          <div style="padding: 14px 18px; background: var(--bg-pearl); border-radius: 12px; border: 1px solid var(--border-line); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-            <div>
-              <span style="font-size: 1rem; font-weight: 800; color: var(--text-ink);">{{ r.equipment.name }}</span>
-              <span class="badge badge-plum" style="margin-left: 8px;">{{ r.status|upper }}</span>
-              <div style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 4px;">
-                Reserved for {{ r.reservation_date }} at {{ r.start_time }} ({{ r.duration_minutes }} mins)
-              </div>
-            </div>
-            <span style="font-size: 0.8rem; color: var(--text-muted);">Return to reception desk after session</span>
-          </div>
-        {% endfor %}
+    <div class="card" style="border-left: 4px solid var(--primary-plum); padding: 24px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h3 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; margin: 0; color: var(--text-ink);">My Equipment Reservations &amp; Borrowing History</h3>
+          <p style="font-size: 0.78rem; color: var(--text-secondary); margin: 2px 0 0 0;">View approval status, borrowing vouchers, and return deadlines</p>
+        </div>
+        <span class="badge badge-plum">{{ reservations|length }} Reservations</span>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table-custom">
+          <thead>
+            <tr>
+              <th>Equipment Asset</th>
+              <th>Request Date</th>
+              <th>Approval Status</th>
+              <th>Issued At</th>
+              <th>Return Due (72h)</th>
+              <th style="text-align: right;">Voucher Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in reservations %}
+              <tr>
+                <td>
+                  <strong style="color: var(--text-ink); font-size: 0.9rem; display: block;">{{ r.gym_equipment.name if r.gym_equipment else (r.equipment.name if r.equipment else 'Specialty Gear') }}</strong>
+                  <span class="badge badge-neutral" style="font-size: 0.7rem; margin-top: 2px;">{{ r.gym_equipment.category if r.gym_equipment else 'Training Gear' }}</span>
+                </td>
+                <td style="font-size: 0.82rem; color: var(--text-secondary);">
+                  {{ r.created_at[:10] if r.created_at else (r.reservation_date or '—') }}
+                </td>
+                <td>
+                  {% if r.effective_status in ['pending', 'pending_approval'] %}
+                    <span class="badge badge-warning" style="font-size: 0.75rem; font-weight: 700;">Awaiting Admin Approval</span>
+                  {% elif r.effective_status == 'approved' %}
+                    <span class="badge badge-lavender" style="font-size: 0.75rem; font-weight: 700;">Approved &bull; Collect at Desk</span>
+                  {% elif r.effective_status == 'issued' %}
+                    <span class="badge badge-success" style="font-size: 0.75rem; font-weight: 700;">Issued (Active 72h)</span>
+                  {% elif r.effective_status == 'overdue' or r.is_overdue %}
+                    <span class="badge badge-danger" style="font-size: 0.75rem; font-weight: 800;">OVERDUE FOR RETURN</span>
+                  {% elif r.effective_status == 'returned' %}
+                    <span class="badge badge-neutral" style="font-size: 0.75rem;">Returned</span>
+                  {% elif r.effective_status == 'rejected' %}
+                    <span class="badge badge-danger" style="font-size: 0.75rem;">Rejected</span>
+                  {% else %}
+                    <span class="badge badge-neutral" style="font-size: 0.75rem;">{{ r.effective_status|upper }}</span>
+                  {% endif %}
+                </td>
+                <td style="font-size: 0.8rem; color: var(--text-secondary);">
+                  {{ r.issued_at[:16].replace('T', ' ') if r.issued_at else 'Pending Desk Handover' }}
+                </td>
+                <td style="font-size: 0.8rem; font-weight: 600; color: {{ '#EF4444' if r.is_overdue else 'var(--text-ink)' }};">
+                  {{ r.return_due_at[:16].replace('T', ' ') if r.return_due_at else 'Calculated on Issue' }}
+                </td>
+                <td style="text-align: right;">
+                  <div style="display: flex; gap: 6px; justify-content: flex-end; align-items: center;">
+                    <a href="{{ url_for('member.gear_proof', reservation_id=r.id) }}" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 0.75rem;">
+                      <i data-lucide="eye" style="width: 13px; height: 13px;"></i>
+                      <span>Voucher</span>
+                    </a>
+                    <a href="{{ url_for('member.gear_proof_pdf', reservation_id=r.id) }}" class="btn btn-primary btn-sm" style="padding: 4px 10px; font-size: 0.75rem;" title="Download PDF Voucher">
+                      <i data-lucide="download" style="width: 13px; height: 13px;"></i>
+                      <span>PDF</span>
+                    </a>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
       </div>
     </div>
   {% endif %}
@@ -59,10 +114,10 @@
   <div class="card" style="padding: 24px;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;">
       <div>
-        <h3 style="font-family: var(--font-heading); font-size: 1.2rem; font-weight: 800; margin: 0; color: var(--text-ink);">Available Gym Floor Assets</h3>
-        <p style="font-size: 0.82rem; color: var(--text-muted); margin: 2px 0 0 0;">Barbells, platforms, specialized machines, and borrowable mobility gear</p>
+        <h3 style="font-family: var(--font-heading); font-size: 1.2rem; font-weight: 800; margin: 0; color: var(--text-ink);">Available Gym Floor Assets &amp; Borrowable Gear</h3>
+        <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 2px 0 0 0;">Barbells, platforms, specialized machines, belts, and borrowable mobility gear</p>
       </div>
-      <span class="badge badge-plum">EQUIPMENT DIRECTORY</span>
+      <span class="badge badge-plum">{{ equipment|length }} Assets Registered</span>
     </div>
 
     {% if equipment %}
@@ -74,20 +129,30 @@
                 <span class="badge badge-lavender">
                   {{ eq.category or 'Equipment' }}
                 </span>
-                <span class="badge badge-success">Operational</span>
+                {% if eq.is_available %}
+                  <span class="badge badge-success">Available</span>
+                {% else %}
+                  <span class="badge badge-danger">In Use / Maintenance</span>
+                {% endif %}
               </div>
 
-              <h4 style="font-family: var(--font-heading); font-size: 1.2rem; font-weight: 800; color: var(--text-ink); margin: 0 0 6px 0;">{{ eq.name }}</h4>
+              <h4 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; color: var(--text-ink); margin: 0 0 6px 0;">{{ eq.name }}</h4>
               <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0 0 16px 0; line-height: 1.45;">
-                Brand: {{ eq.brand or 'Strakly Pro' }} &bull; Location: {{ eq.location_in_facility or 'Gym Floor' }}
+                Zone: {{ eq.location or 'Main Floor' }} &bull; Condition: {{ eq.condition|title if eq.condition else 'Good' }}
               </p>
             </div>
 
-            <button type="button" class="btn btn-primary" style="width: 100%; justify-content: center;"
-                    data-id="{{ eq.id }}" data-name="{{ eq.name }}"
-                    onclick="selectGearForReservation(this)">
-              Borrow / Reserve Gear
-            </button>
+            {% if eq.is_available %}
+              <button type="button" class="btn btn-primary" style="width: 100%; justify-content: center; font-weight: 700;"
+                      data-id="{{ eq.id }}" data-name="{{ eq.name }}"
+                      onclick="selectGearForReservation(this)">
+                Request to Borrow (72h)
+              </button>
+            {% else %}
+              <button type="button" class="btn btn-secondary" disabled style="width: 100%; justify-content: center; opacity: 0.6; cursor: not-allowed;">
+                Currently Unavailable
+              </button>
+            {% endif %}
           </div>
         {% endfor %}
       </div>
@@ -95,7 +160,7 @@
       <div style="text-align: center; padding: 48px 16px;">
         <i data-lucide="shield-check" style="width: 44px; height: 44px; color: var(--primary-lavender); margin-bottom: 12px; opacity: 0.6;"></i>
         <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-ink); margin: 0 0 4px 0;">Equipment Directory Updating</h3>
-        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">Facility assets are undergoing scheduled inventory verification.</p>
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0;">Facility assets are undergoing scheduled inventory verification.</p>
       </div>
     {% endif %}
   </div>
@@ -104,59 +169,54 @@
 
 <!-- Reserve Gear Modal -->
 <div id="reserveGearModal" class="modal-overlay">
-  <div class="modal-box">
-    <div class="modal-header">
+  <div class="modal-box" style="max-width: 480px;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; border-bottom: 1px solid var(--border-line); padding-bottom: 12px;">
       <div>
-        <h3 class="modal-title" id="reserveModalTitle">Reserve Equipment</h3>
-        <p class="modal-subtitle">Reserve specialty equipment for your workout slot</p>
+        <h3 class="modal-title" id="reserveModalTitle" style="margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text-ink);">Request Equipment Borrowing</h3>
+        <p class="modal-subtitle" style="margin: 4px 0 0; font-size: 0.8rem; color: var(--text-secondary);">Subject to administrator review &bull; Standard 72-hour borrowing period</p>
       </div>
-      <button type="button" class="modal-close" onclick="closeModal('reserveGearModal')">&times;</button>
+      <button type="button" onclick="closeModal('reserveGearModal')" style="background: transparent; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
     </div>
     <form action="{{ url_for('member.reserve_gear') }}" method="POST">
       <input type="hidden" name="equipment_id" id="reserveEquipmentId">
-      <div class="modal-body">
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        
+        <div style="background: rgba(74, 14, 78, 0.05); border: 1px solid rgba(74, 14, 78, 0.12); border-radius: 8px; padding: 12px 14px; font-size: 0.78rem; color: var(--text-secondary); line-height: 1.45;">
+          <strong style="color: var(--primary-plum);">Policy Notice:</strong> Your borrowing request will be sent to the gym administration. Once approved, you can pick up the equipment at the front desk. The <strong>3-day (72-hour)</strong> duration countdown starts upon handover.
+        </div>
+
         <div class="grid-2">
           <div class="form-group">
-            <label class="form-label">Reservation Date</label>
-            <input type="date" name="reservation_date" class="form-control" required>
+            <label class="form-label">Preferred Date *</label>
+            <input type="date" name="reservation_date" class="form-control" required value="{{ '' }}">
           </div>
           <div class="form-group">
-            <label class="form-label">Start Time</label>
+            <label class="form-label">Pickup Time *</label>
             <input type="time" name="start_time" class="form-control" value="10:00" required>
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Duration (Minutes)</label>
-          <select name="duration_minutes" class="form-control">
-            <option value="30">30 Minutes</option>
-            <option value="60" selected>60 Minutes (1 Hour)</option>
-            <option value="90">90 Minutes</option>
-            <option value="120">120 Minutes (2 Hours)</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Notes for Front Desk</label>
-          <textarea name="notes" class="form-control" rows="2" placeholder="Will collect at 10 AM..."></textarea>
+          <label class="form-label">Borrowing Purpose / Notes for Front Desk</label>
+          <textarea name="notes" class="form-control" rows="2" placeholder="e.g. Competition preparation training or weekend mobility session"></textarea>
         </div>
       </div>
 
-      <div class="modal-footer">
+      <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; border-top: 1px solid var(--border-line); padding-top: 14px;">
         <button type="button" class="btn btn-secondary" onclick="closeModal('reserveGearModal')">Cancel</button>
-        <button type="submit" class="btn btn-primary">Confirm Reservation</button>
+        <button type="submit" class="btn btn-primary" style="font-weight: 700;">Submit Borrowing Request</button>
       </div>
     </form>
   </div>
 </div>
 
 <script>
-  function selectGearForReservation(btn) {
-    const id = btn.getAttribute('data-id');
-    const name = btn.getAttribute('data-name');
-    document.getElementById('reserveEquipmentId').value = id;
-    document.getElementById('reserveModalTitle').textContent = 'Reserve ' + name;
-    openModal('reserveGearModal');
-  }
+function selectGearForReservation(btn) {
+  const id = btn.getAttribute('data-id');
+  const name = btn.getAttribute('data-name');
+  document.getElementById('reserveEquipmentId').value = id;
+  document.getElementById('reserveModalTitle').textContent = 'Request ' + name;
+  openModal('reserveGearModal');
+}
 </script>
 {% endblock %}

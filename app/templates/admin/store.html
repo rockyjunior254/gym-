@@ -9,17 +9,21 @@
   <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
     <div>
       <div style="font-size: 0.75rem; font-weight: 700; color: var(--primary-plum); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px;">
-        COMMERCE &bull; INVENTORY CONTROL
+        COMMERCE &bull; PRO SHOP MANAGEMENT
       </div>
       <h1 style="font-family: var(--font-heading); font-size: 1.85rem; font-weight: 800; color: var(--text-ink); margin: 0; letter-spacing: -0.02em;">
-        Pro Shop &amp; Merchandise
+        Pro Shop &amp; Member Reservations
       </h1>
-      <p style="margin: 4px 0 0; color: var(--text-muted); font-size: 0.9rem;">
-        Manage official apparel, lifting belts, shakers, and athletic gear. All pickups are paid in physical cash at the front desk.
+      <p style="margin: 4px 0 0; color: var(--text-secondary); font-size: 0.9rem;">
+        Product catalogue, member reservations (<strong style="color: var(--primary-plum);">Reserve &rarr; Pay at Facility &rarr; Collect</strong>), and automated stock expiry control.
       </p>
     </div>
 
-    <div style="display: flex; gap: 10px; align-items: center;">
+    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+      <button type="button" class="btn btn-secondary" onclick="openModal('expirySettingsModal')" style="display: inline-flex; align-items: center; gap: 6px;">
+        <i data-lucide="clock" style="width: 15px; height: 15px;"></i>
+        <span>Expiry Window ({{ expiry_hours }}h)</span>
+      </button>
       <button type="button" class="btn btn-primary" onclick="openModal('addProductModal')" style="display: inline-flex; align-items: center; gap: 8px;">
         <i data-lucide="plus-circle" style="width: 16px; height: 16px;"></i>
         <span>Add New Product</span>
@@ -27,107 +31,430 @@
     </div>
   </div>
 
-  <!-- Filter & Stats Bar -->
-  <div class="card" style="padding: 16px 20px;">
-    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
-      <form method="GET" action="{{ url_for('admin.store') }}" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-        <select name="category" class="form-control" style="width: auto; font-size: 0.85rem;" onchange="this.form.submit()">
-          <option value="">All Categories</option>
-          <option value="Apparel" {% if selected_category == 'Apparel' %}selected{% endif %}>Apparel</option>
-          <option value="Lifting Gear" {% if selected_category == 'Lifting Gear' %}selected{% endif %}>Lifting Gear</option>
-          <option value="Bottles & Shakers" {% if selected_category == 'Bottles & Shakers' %}selected{% endif %}>Bottles &amp; Shakers</option>
-          <option value="Gym Bags" {% if selected_category == 'Gym Bags' %}selected{% endif %}>Gym Bags</option>
-          <option value="Accessories" {% if selected_category == 'Accessories' %}selected{% endif %}>Accessories</option>
-          <option value="Recovery Accessories" {% if selected_category == 'Recovery Accessories' %}selected{% endif %}>Recovery Accessories</option>
-        </select>
-        {% if selected_category %}
-          <a href="{{ url_for('admin.store') }}" class="btn btn-secondary btn-sm">Reset</a>
-        {% endif %}
-      </form>
+  <!-- KPI Cards -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+    <div class="card" style="padding: 18px 20px; border-left: 4px solid var(--primary-plum); display: flex; align-items: center; gap: 16px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(74, 14, 78, 0.08); display: flex; align-items: center; justify-content: center; color: var(--primary-plum); flex-shrink: 0;">
+        <i data-lucide="package" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Catalog Items</div>
+        <div style="font-family: var(--font-heading); font-size: 1.65rem; font-weight: 800; color: var(--text-ink); line-height: 1.2;">{{ products|length }}</div>
+      </div>
+    </div>
 
-      <span class="badge badge-plum" style="font-size: 11.5px; padding: 6px 12px;">
-        {{ products|length }} Products Listed
-      </span>
+    <div class="card" style="padding: 18px 20px; border-left: 4px solid #D97706; display: flex; align-items: center; gap: 16px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(217, 119, 6, 0.1); display: flex; align-items: center; justify-content: center; color: #D97706; flex-shrink: 0;">
+        <i data-lucide="receipt" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Unpaid Reservations</div>
+        <div style="font-family: var(--font-heading); font-size: 1.65rem; font-weight: 800; color: var(--text-ink); line-height: 1.2;">{{ unpaid_count }}</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding: 18px 20px; border-left: 4px solid #10B981; display: flex; align-items: center; gap: 16px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(16, 185, 129, 0.1); display: flex; align-items: center; justify-content: center; color: #10B981; flex-shrink: 0;">
+        <i data-lucide="check-circle" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Paid At Facility</div>
+        <div style="font-family: var(--font-heading); font-size: 1.65rem; font-weight: 800; color: var(--text-ink); line-height: 1.2;">{{ paid_count }}</div>
+      </div>
+    </div>
+
+    <div class="card" style="padding: 18px 20px; border-left: 4px solid #8B5CF6; display: flex; align-items: center; gap: 16px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(139, 92, 246, 0.1); display: flex; align-items: center; justify-content: center; color: #8B5CF6; flex-shrink: 0;">
+        <i data-lucide="shopping-bag" style="width: 22px; height: 22px;"></i>
+      </div>
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em;">Collected Orders</div>
+        <div style="font-family: var(--font-heading); font-size: 1.65rem; font-weight: 800; color: var(--text-ink); line-height: 1.2;">{{ collected_count }}</div>
+      </div>
     </div>
   </div>
 
-  <!-- Products Grid -->
-  {% if products %}
-    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px;">
-      {% for prod in products %}
-        <div class="card" style="border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--border-line);">
-          <div>
-            <!-- Media Box -->
-            <div style="height: 160px; position: relative; background: var(--bg-pearl); overflow: hidden;">
-              {% if prod.image_url %}
-                <img src="{{ prod.image_url }}" alt="{{ prod.name }}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-                <div style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center; color: var(--primary-lavender);">
-                  <i data-lucide="package" style="width: 44px; height: 44px; opacity: 0.5;"></i>
-                </div>
-              {% else %}
-                <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--primary-lavender);">
-                  <i data-lucide="package" style="width: 44px; height: 44px; opacity: 0.5;"></i>
-                </div>
-              {% endif %}
+  <!-- Primary Tab Switcher -->
+  <div class="card" style="padding: 6px 12px;">
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <a href="{{ url_for('admin.store', tab='reservations') }}"
+         style="padding: 8px 18px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; gap: 8px; {{ 'background: var(--primary-plum); color: #FFFFFF;' if active_tab == 'reservations' else 'background: transparent; color: var(--text-secondary);' }}">
+        <i data-lucide="receipt" style="width: 15px; height: 15px;"></i>
+        <span>Member Reservations</span>
+        <span style="background: {{ 'rgba(255,255,255,0.25)' if active_tab == 'reservations' else 'var(--bg-secondary)' }}; border-radius: 10px; padding: 2px 7px; font-size: 0.75rem;">
+          {{ reservations|length }}
+        </span>
+      </a>
 
-              <div style="position: absolute; top: 10px; left: 10px;">
-                <span class="badge badge-plum" style="font-size: 10.5px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
-                  {{ prod.category or 'Merchandise' }}
-                </span>
-              </div>
-              <div style="position: absolute; top: 10px; right: 10px;">
-                <span class="badge badge-neutral" style="font-size: 10.5px; background: rgba(255,255,255,0.92); color: var(--text-ink); font-weight: 700;">
-                  Stock: {{ prod.stock_quantity or 0 }}
-                </span>
-              </div>
-            </div>
+      <a href="{{ url_for('admin.store', tab='products') }}"
+         style="padding: 8px 18px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; gap: 8px; {{ 'background: var(--primary-plum); color: #FFFFFF;' if active_tab != 'reservations' else 'background: transparent; color: var(--text-secondary);' }}">
+        <i data-lucide="package" style="width: 15px; height: 15px;"></i>
+        <span>Merchandise Catalogue</span>
+        <span style="background: {{ 'rgba(255,255,255,0.25)' if active_tab != 'reservations' else 'var(--bg-secondary)' }}; border-radius: 10px; padding: 2px 7px; font-size: 0.75rem;">
+          {{ products|length }}
+        </span>
+      </a>
+    </div>
+  </div>
 
-            <!-- Content -->
-            <div style="padding: 16px 18px 10px 18px;">
-              <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">SKU: {{ prod.sku or 'N/A' }}</div>
-              <h4 style="font-family: var(--font-heading); font-size: 1.1rem; font-weight: 800; color: var(--text-ink); margin: 4px 0 6px 0;">{{ prod.name }}</h4>
-              <div style="font-size: 1.35rem; font-weight: 800; color: var(--primary-plum); margin-bottom: 8px;">
-                KES {{ "{:,.0f}".format(prod.price|float) if prod.price else '0' }}
-              </div>
-              <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.45; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
-                {{ prod.description or 'Official merchandise item.' }}
-              </p>
-            </div>
-          </div>
+  {% if active_tab == 'reservations' %}
+    <!-- Reservations Section -->
+    <div class="card" style="padding: 20px;">
+      <!-- Filter Bar -->
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 20px;">
+        <form method="GET" action="{{ url_for('admin.store') }}" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; flex: 1;">
+          <input type="hidden" name="tab" value="reservations">
+          
+          <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search order # or member..." style="width: 240px; height: 38px; font-size: 13px;">
+          
+          <select name="status" class="form-control" style="width: auto; height: 38px; font-size: 13px;" onchange="this.form.submit()">
+            <option value="all" {% if res_status == 'all' %}selected{% endif %}>All Order Statuses</option>
+            <option value="pending" {% if res_status == 'pending' %}selected{% endif %}>Pending</option>
+            <option value="confirmed" {% if res_status == 'confirmed' %}selected{% endif %}>Confirmed</option>
+            <option value="cancelled" {% if res_status == 'cancelled' %}selected{% endif %}>Cancelled</option>
+            <option value="expired" {% if res_status == 'expired' %}selected{% endif %}>Expired</option>
+          </select>
 
-          <!-- Actions -->
-          <div style="border-top: 1px solid var(--border-line); padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;">
-            <button type="button" class="btn btn-secondary btn-sm"
-                    data-id="{{ prod.id }}"
-                    data-name="{{ prod.name }}"
-                    data-cat="{{ prod.category }}"
-                    data-price="{{ prod.price }}"
-                    data-stock="{{ prod.stock_quantity or 0 }}"
-                    data-desc="{{ prod.description or '' }}"
-                    data-img="{{ prod.image_url or '' }}"
-                    data-sku="{{ prod.sku or '' }}"
-                    onclick="openEditProductModal(this)">
-              Edit
-            </button>
+          <select name="payment" class="form-control" style="width: auto; height: 38px; font-size: 13px;" onchange="this.form.submit()">
+            <option value="all" {% if res_payment == 'all' %}selected{% endif %}>All Payments</option>
+            <option value="unpaid" {% if res_payment == 'unpaid' %}selected{% endif %}>Unpaid (Pay at Desk)</option>
+            <option value="paid" {% if res_payment == 'paid' %}selected{% endif %}>Paid</option>
+          </select>
 
-            <form method="POST" action="{{ url_for('admin.store') }}" onsubmit="return confirm('Archive this merchandise item?');" style="display: inline;">
-              <input type="hidden" name="action" value="archive">
-              <input type="hidden" name="product_id" value="{{ prod.id }}">
-              <button type="submit" class="btn btn-outline-rose btn-sm" style="padding: 4px 10px;">Archive</button>
-            </form>
-          </div>
+          <select name="collection" class="form-control" style="width: auto; height: 38px; font-size: 13px;" onchange="this.form.submit()">
+            <option value="all" {% if res_collection == 'all' %}selected{% endif %}>All Collections</option>
+            <option value="uncollected" {% if res_collection == 'uncollected' %}selected{% endif %}>Awaiting Collection</option>
+            <option value="collected" {% if res_collection == 'collected' %}selected{% endif %}>Collected</option>
+          </select>
+
+          <button type="submit" class="btn btn-secondary btn-sm" style="height: 38px;">Filter</button>
+          {% if res_status != 'all' or res_payment != 'all' or res_collection != 'all' or search_query %}
+            <a href="{{ url_for('admin.store', tab='reservations') }}" class="btn btn-secondary btn-sm" style="height: 38px; display: inline-flex; align-items: center;">Reset</a>
+          {% endif %}
+        </form>
+
+        <span class="badge badge-plum" style="font-size: 11.5px; padding: 6px 12px;">
+          {{ reservations|length }} Reservations Found
+        </span>
+      </div>
+
+      <!-- Reservations Table -->
+      {% if reservations %}
+        <div class="table-responsive">
+          <table class="table-custom">
+            <thead>
+              <tr>
+                <th>Order Ref</th>
+                <th>Member / Trainee</th>
+                <th>Product &amp; Details</th>
+                <th>Qty</th>
+                <th>Total Due</th>
+                <th>Expiry Date</th>
+                <th>Payment Status</th>
+                <th>Collection</th>
+                <th style="text-align: right;">Desk Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for res in reservations %}
+                <tr>
+                  <td>
+                    <strong style="color: var(--primary-plum); font-family: monospace; font-size: 0.9rem;">#{{ res.order_number }}</strong>
+                    <div style="font-size: 0.72rem; color: var(--text-secondary); margin-top: 2px;">{{ res.created_at[:10] }}</div>
+                  </td>
+                  <td>
+                    <strong style="color: var(--text-ink); font-size: 0.88rem; display: block;">{{ res.profiles.full_name if res.profiles else 'Member' }}</strong>
+                    <span style="font-size: 0.74rem; color: var(--text-secondary);">{{ res.profiles.email if res.profiles else '' }}</span>
+                  </td>
+                  <td>
+                    <strong style="color: var(--text-ink); font-size: 0.88rem; display: block;">{{ res.store_products.name if res.store_products else 'Product' }}</strong>
+                    <span style="font-size: 0.75rem; color: var(--text-secondary);">Size: {{ res.size or 'Standard' }}</span>
+                  </td>
+                  <td style="font-weight: 700; color: var(--text-ink); font-size: 0.9rem;">{{ res.quantity }}</td>
+                  <td style="font-weight: 800; color: var(--primary-plum); font-size: 0.95rem;">
+                    KES {{ "{:,.0f}".format(res.total_price|float) if res.total_price else '0' }}
+                  </td>
+                  <td>
+                    {% if res.is_expired or res.effective_status == 'expired' %}
+                      <span class="badge badge-danger" style="font-size: 0.75rem;">Expired</span>
+                    {% elif res.expires_at %}
+                      <span style="font-size: 0.78rem; color: var(--text-secondary);" title="{{ res.expires_at }}">
+                        {{ res.expires_at[:16].replace('T', ' ') }}
+                      </span>
+                    {% else %}
+                      <span style="font-size: 0.78rem; color: var(--text-muted);">48h default</span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if res.effective_payment_status == 'paid' %}
+                      <span class="badge badge-success" style="font-size: 0.75rem; font-weight: 700;">Paid (Desk)</span>
+                    {% else %}
+                      <span class="badge badge-neutral" style="font-size: 0.75rem; font-weight: 700; color: #D97706; background: #FEF3C7; border: 1px solid #FDE68A;">
+                        Unpaid (Desk)
+                      </span>
+                    {% endif %}
+                  </td>
+                  <td>
+                    {% if res.effective_collection_status == 'collected' %}
+                      <span class="badge badge-plum" style="font-size: 0.75rem; font-weight: 700;">Collected</span>
+                    {% else %}
+                      <span class="badge badge-neutral" style="font-size: 0.75rem;">Awaiting Pickup</span>
+                    {% endif %}
+                  </td>
+                  <td style="text-align: right;">
+                    <div style="display: flex; gap: 6px; justify-content: flex-end; align-items: center; flex-wrap: wrap;">
+                      <!-- Download PDF Receipt -->
+                      <a href="{{ url_for('admin.store_reservation_receipt_pdf', order_id=res.id) }}" class="btn btn-secondary btn-sm" title="Download Printable PDF Receipt" style="padding: 4px 8px;">
+                        <i data-lucide="printer" style="width: 13px; height: 13px;"></i>
+                      </a>
+
+                      <!-- Record Payment -->
+                      {% if res.effective_payment_status != 'paid' and res.effective_status not in ['cancelled', 'expired'] %}
+                        <button type="button" class="btn btn-primary btn-sm"
+                                data-id="{{ res.id }}"
+                                data-num="{{ res.order_number }}"
+                                data-amt="{{ res.total_price }}"
+                                data-member="{{ res.profiles.full_name if res.profiles else 'Member' }}"
+                                onclick="openPaymentModal(this)"
+                                style="padding: 4px 10px; font-size: 0.75rem;">
+                          Record Pay
+                        </button>
+                      {% endif %}
+
+                      <!-- Mark Collected -->
+                      {% if res.effective_collection_status != 'collected' and res.effective_status not in ['cancelled', 'expired'] %}
+                        <form method="POST" action="{{ url_for('admin.store_reservation_mark_collected', order_id=res.id) }}" style="margin: 0; display: inline;">
+                          <button type="submit" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 0.75rem; background: #DCFCE7; color: #166534; border: 1px solid #BBF7D0; font-weight: 700;" onclick="return confirm('Confirm item collection by member?');">
+                            Collect
+                          </button>
+                        </form>
+                      {% endif %}
+
+                      <!-- Cancel Option -->
+                      {% if res.effective_status not in ['cancelled', 'expired'] and res.effective_collection_status != 'collected' %}
+                        <button type="button" class="btn btn-secondary btn-sm"
+                                data-id="{{ res.id }}"
+                                data-num="{{ res.order_number }}"
+                                onclick="openCancelOrderModal(this)"
+                                style="padding: 4px 8px; color: #EF4444;" title="Cancel reservation & release stock">
+                          <i data-lucide="x" style="width: 13px; height: 13px;"></i>
+                        </button>
+                      {% endif %}
+                    </div>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
         </div>
-      {% endfor %}
+      {% else %}
+        <div class="empty-state" style="padding: 48px 16px;">
+          <div class="empty-icon">
+            <i data-lucide="receipt" style="width: 44px; height: 44px; color: var(--text-muted);"></i>
+          </div>
+          <h4 style="font-size: 1.1rem; font-weight: 800; color: var(--text-ink); margin: 0 0 4px 0;">No Store Reservations Found</h4>
+          <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0;">Member reservations for gear and apparel will appear here.</p>
+        </div>
+      {% endif %}
     </div>
+
   {% else %}
-    <div class="card" style="text-align: center; padding: 48px 16px;">
-      <i data-lucide="package" style="width: 44px; height: 44px; color: var(--primary-lavender); margin-bottom: 12px; opacity: 0.6;"></i>
-      <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-ink); margin: 0 0 4px 0;">No Products Found</h3>
-      <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0 0 16px 0;">Add official merchandise items to populate the Pro Shop.</p>
-      <button type="button" class="btn btn-primary" onclick="openModal('addProductModal')">Add First Product</button>
+    <!-- Products Catalog Section -->
+    <div class="card" style="padding: 16px 20px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+        <form method="GET" action="{{ url_for('admin.store') }}" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <input type="hidden" name="tab" value="products">
+          <select name="category" class="form-control" style="width: auto; font-size: 0.85rem;" onchange="this.form.submit()">
+            <option value="">All Categories</option>
+            <option value="Apparel" {% if selected_category == 'Apparel' %}selected{% endif %}>Apparel</option>
+            <option value="Lifting Gear" {% if selected_category == 'Lifting Gear' %}selected{% endif %}>Lifting Gear</option>
+            <option value="Bottles & Shakers" {% if selected_category == 'Bottles & Shakers' %}selected{% endif %}>Bottles &amp; Shakers</option>
+            <option value="Gym Bags" {% if selected_category == 'Gym Bags' %}selected{% endif %}>Gym Bags</option>
+            <option value="Accessories" {% if selected_category == 'Accessories' %}selected{% endif %}>Accessories</option>
+            <option value="Recovery Accessories" {% if selected_category == 'Recovery Accessories' %}selected{% endif %}>Recovery Accessories</option>
+          </select>
+          {% if selected_category %}
+            <a href="{{ url_for('admin.store', tab='products') }}" class="btn btn-secondary btn-sm">Reset</a>
+          {% endif %}
+        </form>
+
+        <span class="badge badge-plum" style="font-size: 11.5px; padding: 6px 12px;">
+          {{ products|length }} Products Listed
+        </span>
+      </div>
     </div>
+
+    <!-- Products Grid -->
+    {% if products %}
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px;">
+        {% for prod in products %}
+          <div class="card" style="border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--border-line);">
+            <div>
+              <!-- Media Box -->
+              <div style="height: 160px; position: relative; background: var(--bg-pearl); overflow: hidden;">
+                {% if prod.image_url %}
+                  <img src="{{ prod.image_url }}" alt="{{ prod.name }}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                  <div style="display: none; width: 100%; height: 100%; align-items: center; justify-content: center; color: var(--primary-lavender);">
+                    <i data-lucide="package" style="width: 44px; height: 44px; opacity: 0.5;"></i>
+                  </div>
+                {% else %}
+                  <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--primary-lavender);">
+                    <i data-lucide="package" style="width: 44px; height: 44px; opacity: 0.5;"></i>
+                  </div>
+                {% endif %}
+
+                <div style="position: absolute; top: 10px; left: 10px;">
+                  <span class="badge badge-plum" style="font-size: 10.5px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
+                    {{ prod.category or 'Merchandise' }}
+                  </span>
+                </div>
+                <div style="position: absolute; top: 10px; right: 10px;">
+                  <span class="badge badge-neutral" style="font-size: 10.5px; background: rgba(255,255,255,0.92); color: var(--text-ink); font-weight: 700;">
+                    Stock: {{ prod.stock_quantity or 0 }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Content -->
+              <div style="padding: 16px 18px 10px 18px;">
+                <div style="font-size: 0.72rem; color: var(--text-secondary); font-weight: 700; text-transform: uppercase;">SKU: {{ prod.sku or 'N/A' }}</div>
+                <h4 style="font-family: var(--font-heading); font-size: 1.1rem; font-weight: 800; color: var(--text-ink); margin: 4px 0 6px 0;">{{ prod.name }}</h4>
+                <div style="font-size: 1.35rem; font-weight: 800; color: var(--primary-plum); margin-bottom: 8px;">
+                  KES {{ "{:,.0f}".format(prod.price|float) if prod.price else '0' }}
+                </div>
+                <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.45; margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                  {{ prod.description or 'Official merchandise item.' }}
+                </p>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div style="border-top: 1px solid var(--border-line); padding: 12px 18px; display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem;">
+              <button type="button" class="btn btn-secondary btn-sm"
+                      data-id="{{ prod.id }}"
+                      data-name="{{ prod.name }}"
+                      data-cat="{{ prod.category }}"
+                      data-price="{{ prod.price }}"
+                      data-stock="{{ prod.stock_quantity or 0 }}"
+                      data-desc="{{ prod.description or '' }}"
+                      data-img="{{ prod.image_url or '' }}"
+                      data-sku="{{ prod.sku or '' }}"
+                      onclick="openEditProductModal(this)">
+                Edit
+              </button>
+
+              <form method="POST" action="{{ url_for('admin.store') }}" onsubmit="return confirm('Archive this merchandise item?');" style="display: inline;">
+                <input type="hidden" name="action" value="archive">
+                <input type="hidden" name="product_id" value="{{ prod.id }}">
+                <button type="submit" class="btn btn-secondary btn-sm" style="padding: 4px 10px; color: #EF4444;">Archive</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card" style="text-align: center; padding: 48px 16px;">
+        <i data-lucide="package" style="width: 44px; height: 44px; color: var(--primary-lavender); margin-bottom: 12px; opacity: 0.6;"></i>
+        <h3 style="font-size: 1.15rem; font-weight: 800; color: var(--text-ink); margin: 0 0 4px 0;">No Products Found</h3>
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0 0 16px 0;">Add official merchandise items to populate the Pro Shop.</p>
+        <button type="button" class="btn btn-primary" onclick="openModal('addProductModal')">Add First Product</button>
+      </div>
+    {% endif %}
   {% endif %}
 
+</div>
+
+<!-- Modal: Expiry Settings -->
+<div id="expirySettingsModal" class="modal-overlay">
+  <div class="modal-box" style="max-width: 460px;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; border-bottom: 1px solid var(--border-line); padding-bottom: 12px;">
+      <div>
+        <h3 style="margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text-ink);">Reservation Expiry Period</h3>
+        <p style="margin: 4px 0 0; font-size: 0.8rem; color: var(--text-secondary);">Configure automatic reservation expiration window</p>
+      </div>
+      <button type="button" onclick="closeModal('expirySettingsModal')" style="background: transparent; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('admin.store_settings_expiry') }}">
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-group">
+          <label class="form-label" for="expiry_hours_input">Expiry Duration (Hours) *</label>
+          <input type="number" id="expiry_hours_input" name="expiry_hours" class="form-control" value="{{ expiry_hours }}" min="1" max="720" required>
+          <span style="font-size: 0.74rem; color: var(--text-secondary); margin-top: 4px; display: block;">
+            Default is <strong>48 hours</strong>. When a reservation passes this window, reserved stock is automatically returned to available inventory.
+          </span>
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; border-top: 1px solid var(--border-line); padding-top: 14px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('expirySettingsModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Expiry Window</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Record Payment -->
+<div id="paymentModal" class="modal-overlay">
+  <div class="modal-box" style="max-width: 480px;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; border-bottom: 1px solid var(--border-line); padding-bottom: 12px;">
+      <div>
+        <h3 style="margin: 0; font-size: 1.2rem; font-weight: 800; color: var(--text-ink);">Record Facility Payment</h3>
+        <p style="margin: 4px 0 0; font-size: 0.8rem; color: var(--text-secondary);">Confirm desk payment for order <strong id="pay_order_ref" style="color: var(--primary-plum);"></strong></p>
+      </div>
+      <button type="button" onclick="closeModal('paymentModal')" style="background: transparent; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+    </div>
+    <form id="recordPaymentForm" method="POST" action="">
+      <div style="display: flex; flex-direction: column; gap: 16px;">
+        <div style="background: rgba(74, 14, 78, 0.05); border: 1px solid rgba(74, 14, 78, 0.12); border-radius: 8px; padding: 12px;">
+          <div style="font-size: 0.78rem; color: var(--text-secondary);">Athlete / Member: <strong id="pay_member_name" style="color: var(--text-ink);"></strong></div>
+          <div style="font-size: 1.25rem; font-weight: 800; color: var(--primary-plum); margin-top: 4px;">
+            KES <span id="pay_order_amt">0</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="pay_method">Payment Method *</label>
+          <select id="pay_method" name="payment_method" class="form-control" required>
+            <option value="cash" selected>Physical Cash at Desk</option>
+            <option value="mpesa">Front-Desk M-Pesa Till / Paybill</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="pay_notes">Desk Cash Receipt / Transaction Reference</label>
+          <input type="text" id="pay_notes" name="notes" class="form-control" placeholder="e.g. Receipt #8821 or M-Pesa Code">
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid var(--border-line); padding-top: 16px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('paymentModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="background: #10B981; border-color: #10B981; font-weight: 700;">Confirm Payment Received</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Cancel Order -->
+<div id="cancelOrderModal" class="modal-overlay">
+  <div class="modal-box" style="max-width: 460px;">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; border-bottom: 1px solid var(--border-line); padding-bottom: 12px;">
+      <div>
+        <h3 style="margin: 0; font-size: 1.2rem; font-weight: 800; color: #EF4444;">Cancel Store Reservation</h3>
+        <p style="margin: 4px 0 0; font-size: 0.8rem; color: var(--text-secondary);">Releases reserved stock back to available catalogue inventory</p>
+      </div>
+      <button type="button" onclick="closeModal('cancelOrderModal')" style="background: transparent; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted);">&times;</button>
+    </div>
+    <form id="cancelOrderForm" method="POST" action="">
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-group">
+          <label class="form-label" for="cancel_reason">Cancellation Reason</label>
+          <input type="text" id="cancel_reason" name="reason" class="form-control" placeholder="e.g. Member requested cancellation / out of timeframe">
+        </div>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 12px; margin-top: 20px; border-top: 1px solid var(--border-line); padding-top: 14px;">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('cancelOrderModal')">Keep Reservation</button>
+        <button type="submit" class="btn btn-danger" style="background: #EF4444; color: #FFFFFF; font-weight: 700;">Cancel &amp; Release Stock</button>
+      </div>
+    </form>
+  </div>
 </div>
 
 <!-- Modal: Add Product -->
@@ -254,6 +581,21 @@
 </div>
 
 <script>
+function openPaymentModal(btn) {
+  const form = document.getElementById('recordPaymentForm');
+  form.action = '/admin/store/reservations/record-payment/' + btn.dataset.id;
+  document.getElementById('pay_order_ref').textContent = '#' + btn.dataset.num;
+  document.getElementById('pay_member_name').textContent = btn.dataset.member;
+  document.getElementById('pay_order_amt').textContent = Number(btn.dataset.amt).toLocaleString();
+  openModal('paymentModal');
+}
+
+function openCancelOrderModal(btn) {
+  const form = document.getElementById('cancelOrderForm');
+  form.action = '/admin/store/reservations/cancel/' + btn.dataset.id;
+  openModal('cancelOrderModal');
+}
+
 function openEditProductModal(btn) {
   document.getElementById('edit_prod_id').value = btn.getAttribute('data-id');
   document.getElementById('edit_name').value = btn.getAttribute('data-name');

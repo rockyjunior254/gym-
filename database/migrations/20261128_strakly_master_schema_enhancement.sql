@@ -109,6 +109,18 @@ BEGIN
     
     -- Drop old narrow check constraint if it existed
     ALTER TABLE public.store_products DROP CONSTRAINT IF EXISTS store_products_category_check;
+
+    -- Ensure unique index on sku exists safely
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_indexes 
+        WHERE schemaname = 'public' AND tablename = 'store_products' AND indexname = 'idx_store_products_sku_unique'
+    ) THEN
+        BEGIN
+            CREATE UNIQUE INDEX idx_store_products_sku_unique ON public.store_products (sku) WHERE sku IS NOT NULL;
+        EXCEPTION WHEN duplicate_table OR duplicate_object OR others THEN
+            NULL;
+        END;
+    END IF;
 END $$;
 
 CREATE TABLE IF NOT EXISTS public.store_orders (
@@ -365,99 +377,105 @@ ON CONFLICT DO NOTHING;
 -- 8.2 Curated Pro Shop Products Seed Data
 INSERT INTO public.store_products (
     name, category, description, price, currency, stock_quantity, sku, image_url, available_sizes, is_active, is_featured
-) VALUES
+)
+SELECT v.name, v.category, v.description, v.price, v.currency, v.stock_quantity, v.sku, v.image_url, v.available_sizes, v.is_active, v.is_featured
+FROM (VALUES
 (
     'Strakly Heavy-Duty Lifting Belt',
     'Training Accessories',
     '10mm genuine leather powerlifting belt with quick-release matte steel prong buckle. USAPL specification for maximum intra-abdominal pressure support.',
-    4500.00,
-    'KES',
-    18,
-    'STR-BELT-10MM',
-    'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=600&q=80',
-    ARRAY['S', 'M', 'L', 'XL'],
-    TRUE,
-    TRUE
+    4500.00::NUMERIC(10,2),
+    'KES'::VARCHAR(10),
+    18::INT,
+    'STR-BELT-10MM'::TEXT,
+    'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=600&q=80'::TEXT,
+    ARRAY['S', 'M', 'L', 'XL']::TEXT[],
+    TRUE::BOOLEAN,
+    TRUE::BOOLEAN
 ),
 (
     'Strakly Athletic Pro Performance Tee',
     'Gym Apparel',
     'Moisture-wicking, breathable tri-blend athletic t-shirt with reinforced double-stitched shoulders and Strakly crest branding.',
-    2200.00,
-    'KES',
-    35,
-    'STR-TEE-PRO-01',
-    'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=600&q=80',
-    ARRAY['S', 'M', 'L', 'XL', 'XXL'],
-    TRUE,
-    TRUE
+    2200.00::NUMERIC(10,2),
+    'KES'::VARCHAR(10),
+    35::INT,
+    'STR-TEE-PRO-01'::TEXT,
+    'https://images.unsplash.com/photo-1521572267360-ee0c2909d518?auto=format&fit=crop&w=600&q=80'::TEXT,
+    ARRAY['S', 'M', 'L', 'XL', 'XXL']::TEXT[],
+    TRUE::BOOLEAN,
+    TRUE::BOOLEAN
 ),
 (
     'Strakly Stainless Steel Insulated Shaker (750ml)',
     'Water Bottles & Shakers',
     'Double-wall vacuum insulated stainless steel protein shaker. Keeps pre-workout ice cold for 24 hours with leak-proof screw lid.',
-    1850.00,
-    'KES',
-    42,
-    'STR-SHK-750ML',
-    'https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=600&q=80',
-    ARRAY['Standard'],
-    TRUE,
-    TRUE
+    1850.00::NUMERIC(10,2),
+    'KES'::VARCHAR(10),
+    42::INT,
+    'STR-SHK-750ML'::TEXT,
+    'https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=600&q=80'::TEXT,
+    ARRAY['Standard']::TEXT[],
+    TRUE::BOOLEAN,
+    TRUE::BOOLEAN
 ),
 (
     'Heavy Cotton Padded Wrist Wraps',
     'Training Accessories',
     'Competition-length 18-inch elasticised cotton wrist wraps with heavy-duty thumb loops for bench press and overhead stability.',
-    1200.00,
-    'KES',
-    25,
-    'STR-WRP-18IN',
-    'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?auto=format&fit=crop&w=600&q=80',
-    ARRAY['One Size'],
-    TRUE,
-    FALSE
+    1200.00::NUMERIC(10,2),
+    'KES'::VARCHAR(10),
+    25::INT,
+    'STR-WRP-18IN'::TEXT,
+    'https://images.unsplash.com/photo-1584735935682-2f2b69dff9d2?auto=format&fit=crop&w=600&q=80'::TEXT,
+    ARRAY['One Size']::TEXT[],
+    TRUE::BOOLEAN,
+    FALSE::BOOLEAN
 ),
 (
     'High-Density Grid Foam Roller (45cm)',
     'Recovery Accessories',
     'Multi-density EVA textured foam roller designed for deep tissue trigger point release and myofascial recovery.',
-    2800.00,
-    'KES',
-    14,
-    'STR-ROL-45CM',
-    'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=600&q=80',
-    ARRAY['Standard'],
-    TRUE,
-    FALSE
+    2800.00::NUMERIC(10,2),
+    'KES'::VARCHAR(10),
+    14::INT,
+    'STR-ROL-45CM'::TEXT,
+    'https://images.unsplash.com/photo-1518611012118-696072aa579a?auto=format&fit=crop&w=600&q=80'::TEXT,
+    ARRAY['Standard']::TEXT[],
+    TRUE::BOOLEAN,
+    FALSE::BOOLEAN
 ),
 (
     'Strakly Tactical Duffel Gym Bag (45L)',
     'Gym Bags',
     'Water-resistant 1000D ballistic nylon gym duffel featuring dedicated ventilated shoe compartment, shaker holster, and molle webbing.',
-    4200.00,
-    'KES',
-    12,
-    'STR-BAG-45L',
-    'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=600&q=80',
-    ARRAY['45L'],
-    TRUE,
-    TRUE
+    4200.00::NUMERIC(10,2),
+    'KES'::VARCHAR(10),
+    12::INT,
+    'STR-BAG-45L'::TEXT,
+    'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=600&q=80'::TEXT,
+    ARRAY['45L']::TEXT[],
+    TRUE::BOOLEAN,
+    TRUE::BOOLEAN
 ),
 (
     'Pure Magnesium Carbonate Gym Chalk Block',
     'Workout Essentials',
     'Laboratory-grade 56g solid block of pure magnesium carbonate. Superior grip assurance for heavy deadlifts and gymnastics.',
-    450.00,
-    'KES',
-    60,
-    'STR-CHALK-56G',
-    'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=600&q=80',
-    ARRAY['56g Block'],
-    TRUE,
-    FALSE
+    450.00::NUMERIC(10,2),
+    'KES'::VARCHAR(10),
+    60::INT,
+    'STR-CHALK-56G'::TEXT,
+    'https://images.unsplash.com/photo-1517838277536-f5f99be501cd?auto=format&fit=crop&w=600&q=80'::TEXT,
+    ARRAY['56g Block']::TEXT[],
+    TRUE::BOOLEAN,
+    FALSE::BOOLEAN
 )
-ON CONFLICT (sku) DO NOTHING;
+) AS v(name, category, description, price, currency, stock_quantity, sku, image_url, available_sizes, is_active, is_featured)
+WHERE NOT EXISTS (
+    SELECT 1 FROM public.store_products sp 
+    WHERE sp.sku = v.sku OR sp.name = v.name
+);
 
 -- 8.3 Curated Facility Assets & Equipment Seed Data
 INSERT INTO public.gym_equipment (
