@@ -213,7 +213,7 @@ def plans():
         price = float(request.form.get('price', 0))
         description = request.form.get('description', '')
         benefits_raw = request.form.get('benefits', '')
-        benefits = [b.strip() for b in benefits_raw.split('\n') if b.strip()]
+        benefits = [b.strip() for b in benefits_raw.split(',') if b.strip()] or [b.strip() for b in benefits_raw.split('\n') if b.strip()]
 
         if db_service.is_configured:
             try:
@@ -228,7 +228,7 @@ def plans():
                     'is_archived': False
                 }).execute()
                 log_audit(session['user']['id'], 'admin', 'PLAN_CREATE', 'membership_plans', res.data[0]['id'] if res.data else None, {'name': name, 'price': price})
-                flash(f"Plan '{name}' created successfully.", 'success')
+                flash(f"Package '{name}' created successfully.", 'success')
             except Exception as e:
                 flash(f"Error creating plan: {str(e)}", 'danger')
         else:
@@ -236,7 +236,8 @@ def plans():
         return redirect(url_for('admin.plans'))
 
     plans_list = GymRepository.get_all_plans(include_archived=True)
-    return render_template('admin/plans.html', plans=plans_list)
+    services_list = GymRepository.get_all_services(include_archived=False)
+    return render_template('admin/plans.html', plans=plans_list, services=services_list)
 
 @admin_bp.route('/plans/edit/<plan_id>', methods=['POST'])
 def edit_plan(plan_id):

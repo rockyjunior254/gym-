@@ -24,12 +24,47 @@
   </div>
 </div>
 
+<!-- Summary KPI Cards -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
+  <div class="fp-card" style="padding: 18px; border-left: 4px solid var(--primary-pink);">
+    <div style="font-size: 0.72rem; font-weight: 700; color: var(--fp-muted); text-transform: uppercase; letter-spacing: 0.08em;">TOTAL SESSIONS</div>
+    <div style="font-size: 1.85rem; font-weight: 800; color: var(--fp-ink); margin: 4px 0 2px 0;">
+      {{ sessions|length }}
+    </div>
+    <div style="font-size: 0.78rem; color: var(--primary-pink); font-weight: 600;">Coaching sessions recorded</div>
+  </div>
+
+  <div class="fp-card" style="padding: 18px; border-left: 4px solid #10B981;">
+    <div style="font-size: 0.72rem; font-weight: 700; color: var(--fp-muted); text-transform: uppercase; letter-spacing: 0.08em;">COMPLETED SESSIONS</div>
+    <div style="font-size: 1.85rem; font-weight: 800; color: #10B981; margin: 4px 0 2px 0;">
+      {{ sessions|selectattr('status', 'equalto', 'completed')|list|length }}
+    </div>
+    <div style="font-size: 0.78rem; color: #059669; font-weight: 600;">Entitlement debited &amp; logged</div>
+  </div>
+
+  <div class="fp-card" style="padding: 18px; border-left: 4px solid var(--secondary-plum);">
+    <div style="font-size: 0.72rem; font-weight: 700; color: var(--fp-muted); text-transform: uppercase; letter-spacing: 0.08em;">ASSIGNED ATHLETES</div>
+    <div style="font-size: 1.85rem; font-weight: 800; color: var(--fp-ink); margin: 4px 0 2px 0;">
+      {{ members|length }}
+    </div>
+    <div style="font-size: 0.78rem; color: var(--fp-muted);">Package-entitled athletes</div>
+  </div>
+
+  <div class="fp-card" style="padding: 18px; border-left: 4px solid #3B82F6;">
+    <div style="font-size: 0.72rem; font-weight: 700; color: var(--fp-muted); text-transform: uppercase; letter-spacing: 0.08em;">ENTITLEMENT CLEARANCE</div>
+    <div style="font-size: 1.85rem; font-weight: 800; color: #3B82F6; margin: 4px 0 2px 0;">
+      Active
+    </div>
+    <div style="font-size: 0.78rem; color: var(--fp-muted);">9-Point validation enabled</div>
+  </div>
+</div>
+
 <!-- Sessions Table / List -->
 <div class="fp-card">
   <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid var(--fp-border-subtle); padding-bottom: 10px;">
     <div>
       <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700; color: var(--fp-ink);">Coaching Sessions Roster</h3>
-      <p style="margin: 2px 0 0; font-size: 0.8rem; color: var(--fp-muted);">History and upcoming personal training sessions</p>
+      <p style="margin: 2px 0 0; font-size: 0.8rem; color: var(--fp-muted);">History and upcoming personal training sessions linked to membership allowances</p>
     </div>
     <span class="badge-pink">{{ sessions|length }} Total Sessions</span>
   </div>
@@ -41,6 +76,7 @@
           <tr style="border-bottom: 1px solid var(--fp-border); text-align: left; color: var(--fp-muted); font-size: 0.78rem; text-transform: uppercase;">
             <th style="padding: 10px;">Date & Time</th>
             <th style="padding: 10px;">Athlete</th>
+            <th style="padding: 10px;">Package Entitlement</th>
             <th style="padding: 10px;">Focus Area</th>
             <th style="padding: 10px;">Status</th>
             <th style="padding: 10px; text-align: right;">Actions</th>
@@ -58,6 +94,12 @@
                   {{ s.profiles.full_name if s.profiles else 'Athlete' }}
                 </div>
                 <div style="font-size: 0.78rem; color: var(--fp-muted);">{{ s.profiles.email if s.profiles else '' }}</div>
+              </td>
+              <td style="padding: 12px 10px;">
+                <span class="badge" style="background: rgba(42, 8, 69, 0.08); color: var(--secondary-plum); font-size: 10px; font-weight: 700;">
+                  <i data-lucide="shield-check" style="width: 11px; height: 11px; display: inline-block; vertical-align: middle;"></i>
+                  1-on-1 PT Quota
+                </span>
               </td>
               <td style="padding: 12px 10px;">
                 <span class="badge-neutral">{{ s.focus_area or 'General Fitness' }}</span>

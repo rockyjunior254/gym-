@@ -1,188 +1,665 @@
 {% extends 'member/layout.html' %}
 
-{% block page_title %}My Membership{% endblock %}
-{% block page_subtitle %}Manage your active tier, review gym benefits, and request plan renewals or freezes{% endblock %}
+{% block page_title %}My Membership &amp; Entitlements{% endblock %}
+{% block page_subtitle %}Review your active package, track service session quotas, and manage renewals or freezes{% endblock %}
 
 {% block topbar_actions %}
-  <button type="button" class="btn btn-primary" onclick="openModal('membershipRequestModal')" style="display: inline-flex; align-items: center; gap: 8px;">
-    <i data-lucide="arrow-up-right" style="width: 16px; height: 16px;"></i>
-    <span>Request Plan Change</span>
-  </button>
+  <div style="display: flex; align-items: center; gap: 8px;">
+    <button type="button" class="btn btn-outline" onclick="openModal('freezeRequestModal')" style="display: inline-flex; align-items: center; gap: 6px;">
+      <i data-lucide="snowflake" style="width: 15px; height: 15px; color: #3B82F6;"></i>
+      <span>Request Freeze</span>
+    </button>
+    <a href="#available-packages" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 6px;">
+      <i data-lucide="sparkles" style="width: 15px; height: 15px;"></i>
+      <span>Explore Tiers &amp; Renew</span>
+    </a>
+  </div>
 {% endblock %}
 
 {% block member_content %}
-<div style="display: flex; flex-direction: column; gap: 24px;">
+<div style="display: flex; flex-direction: column; gap: 28px;">
 
-  <!-- Active Plan Highlight Card -->
-  <div class="card" style="background: linear-gradient(135deg, var(--primary-plum-dark) 0%, var(--primary-plum) 60%, var(--primary-lavender) 100%); color: #FFFFFF; padding: 32px; border-radius: 20px; box-shadow: var(--shadow-md);">
-    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
+  <!-- ========================================================================= -->
+  <!-- 1. ACTIVE MEMBERSHIP HERO CARD                                            -->
+  <!-- ========================================================================= -->
+  <div class="card" style="background: linear-gradient(135deg, #2A0845 0%, #4B1277 55%, #7B1FA2 100%); color: #FFFFFF; padding: 32px; border-radius: 20px; box-shadow: 0 12px 30px rgba(42, 8, 69, 0.25); position: relative; overflow: hidden;">
+    <!-- Background Watermark Pattern -->
+    <div style="position: absolute; right: -20px; bottom: -20px; opacity: 0.08; pointer-events: none;">
+      <i data-lucide="shield-check" style="width: 240px; height: 240px; color: #FFFFFF;"></i>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 20px; position: relative; z-index: 1;">
       <div>
-        <span class="badge" style="background: rgba(255, 255, 255, 0.2); color: #FFFFFF; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;">
-          CURRENT MEMBERSHIP PLAN
-        </span>
-        <h2 style="font-family: var(--font-heading); font-size: 2.2rem; font-weight: 800; margin: 10px 0 6px 0; letter-spacing: -0.02em;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+          <span class="badge" style="background: rgba(255, 255, 255, 0.2); color: #FFFFFF; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px;">
+            <i data-lucide="award" style="width: 12px; height: 12px; margin-right: 4px;"></i>
+            CURRENT MEMBERSHIP STATUS
+          </span>
+          {% if active_sub %}
+            <span class="badge" style="background: #10B981; color: #FFFFFF; font-weight: 800; font-size: 11px;">
+              ACTIVE CONTRACT
+            </span>
+          {% else %}
+            <span class="badge" style="background: #F59E0B; color: #FFFFFF; font-weight: 800; font-size: 11px;">
+              ENROLLMENT REQUIRED
+            </span>
+          {% endif %}
+        </div>
+
+        <h2 style="font-family: var(--font-heading); font-size: 2.3rem; font-weight: 800; margin: 0 0 8px 0; letter-spacing: -0.02em; color: #FFFFFF;">
           {{ active_sub.plan_name if active_sub else 'No Active Subscription' }}
         </h2>
-        <p style="font-size: 0.9rem; color: rgba(255, 255, 255, 0.85); margin: 0;">
+
+        <p style="font-size: 0.95rem; color: rgba(255, 255, 255, 0.85); margin: 0; max-width: 600px; line-height: 1.5;">
           {% if active_sub %}
-            Valid from {{ active_sub.start_date }} to {{ active_sub.end_date }}
+            Contract active from <strong>{{ active_sub.start_date }}</strong> to <strong>{{ active_sub.end_date }}</strong>. 
+            All facility access and coaching privileges are live.
           {% else %}
-            You do not currently have an active membership. Visit reception or request a plan below.
+            You do not currently have an active gym package. Select a commercial package below to generate an invoice and activate at reception.
           {% endif %}
         </p>
       </div>
 
-      <div style="text-align: right; background: rgba(255, 255, 255, 0.15); padding: 14px 20px; border-radius: 14px; backdrop-filter: blur(4px);">
-        <div style="font-size: 2.4rem; font-weight: 800; color: #FFFFFF; line-height: 1;">
+      <!-- Days Remaining Counter -->
+      <div style="text-align: center; background: rgba(255, 255, 255, 0.15); border: 1px solid rgba(255, 255, 255, 0.25); padding: 18px 26px; border-radius: 16px; backdrop-filter: blur(8px); min-width: 140px;">
+        <div style="font-size: 2.8rem; font-weight: 800; color: #FFFFFF; line-height: 1; font-family: var(--font-heading);">
           {{ days_remaining }}
         </div>
-        <div style="font-size: 0.75rem; color: rgba(255, 255, 255, 0.85); font-weight: 700; text-transform: uppercase; margin-top: 4px;">Days Remaining</div>
+        <div style="font-size: 0.72rem; color: rgba(255, 255, 255, 0.9); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 6px;">
+          Days Remaining
+        </div>
       </div>
     </div>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-top: 28px; padding-top: 22px; border-top: 1px solid rgba(255,255,255,0.2);">
+    <!-- Metadata Pillars -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 18px; margin-top: 28px; padding-top: 22px; border-top: 1px solid rgba(255, 255, 255, 0.2); position: relative; z-index: 1;">
       <div>
-        <div style="font-size: 0.75rem; color: rgba(255, 255, 255, 0.75); font-weight: 600;">PAYMENT ARCHITECTURE</div>
-        <div style="font-size: 0.95rem; font-weight: 700; color: #FFFFFF; margin-top: 2px;">Physical Cash On Counter</div>
+        <div style="font-size: 0.72rem; color: rgba(255, 255, 255, 0.75); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;">BILLING ARCHITECTURE</div>
+        <div style="font-size: 0.95rem; font-weight: 700; color: #FFFFFF; margin-top: 2px;">Strict KES Cash On Counter</div>
       </div>
       <div>
-        <div style="font-size: 0.75rem; color: rgba(255, 255, 255, 0.75); font-weight: 600;">ACCESS PERMISSIONS</div>
-        <div style="font-size: 0.95rem; font-weight: 700; color: #FFFFFF; margin-top: 2px;">Full Floor, Lockers &amp; Recovery</div>
+        <div style="font-size: 0.72rem; color: rgba(255, 255, 255, 0.75); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;">CONTRACT CADENCE</div>
+        <div style="font-size: 0.95rem; font-weight: 700; color: #FFFFFF; margin-top: 2px;">
+          {{ (active_sub.duration_type or 'Fixed Term')|capitalize if active_sub else 'N/A' }}
+        </div>
       </div>
       <div>
-        <div style="font-size: 0.75rem; color: rgba(255, 255, 255, 0.75); font-weight: 600;">CHECK-IN MODE</div>
-        <div style="font-size: 0.95rem; font-weight: 700; color: #FFFFFF; margin-top: 2px;">Front-Desk Verification</div>
+        <div style="font-size: 0.72rem; color: rgba(255, 255, 255, 0.75); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;">GRACE POLICY</div>
+        <div style="font-size: 0.95rem; font-weight: 700; color: #FFFFFF; margin-top: 2px;">5 Days Post-Expiration</div>
+      </div>
+      <div>
+        <div style="font-size: 0.72rem; color: rgba(255, 255, 255, 0.75); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;">FREEZE ALLOWANCE</div>
+        <div style="font-size: 0.95rem; font-weight: 700; color: #FFFFFF; margin-top: 2px;">Up to 14 Days Available</div>
       </div>
     </div>
   </div>
 
-  <!-- Available Plans Overview -->
-  <div class="card" style="padding: 24px;">
-    <div style="margin-bottom: 20px;">
-      <h3 style="font-family: var(--font-heading); font-size: 1.2rem; font-weight: 800; margin: 0; color: var(--text-ink);">Explore Gym Tiers</h3>
-      <p style="font-size: 0.82rem; color: var(--text-muted); margin: 2px 0 0 0;">Request an upgrade or renewal to activate at the front desk</p>
+  <!-- ========================================================================= -->
+  <!-- 2. SERVICE ENTITLEMENTS & SESSION ALLOWANCES PROGRESS                     -->
+  <!-- ========================================================================= -->
+  <div>
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 16px; flex-wrap: wrap; gap: 10px;">
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--primary-pink); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px;">
+          Active Privileges &amp; Quotas
+        </div>
+        <h3 style="font-family: var(--font-heading); font-size: 1.4rem; font-weight: 800; color: var(--text-ink); margin: 0;">
+          My Service Entitlements
+        </h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 2px 0 0 0;">
+          Real-time allowance ledger linked to your membership tier contract.
+        </p>
+      </div>
+      <a href="{{ url_for('member.classes') }}" class="btn btn-outline btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
+        <i data-lucide="calendar" style="width: 14px; height: 14px;"></i>
+        <span>Book Group Class</span>
+      </a>
     </div>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;">
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px;">
+      {% if entitlements %}
+        {% for ent in entitlements %}
+          <div class="card" style="padding: 22px; border-radius: 16px; border: 1px solid var(--border-line); display: flex; flex-direction: column; justify-content: space-between; background: #FFFFFF; box-shadow: var(--shadow-sm);">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <span class="badge" style="background: rgba(42, 8, 69, 0.08); color: var(--primary-plum); font-size: 10px; font-weight: 700; text-transform: uppercase;">
+                  {{ ent.category or 'Facility Service' }}
+                </span>
+                {% if ent.is_unlimited %}
+                  <span class="badge" style="background: #D1FAE5; color: #059669; font-size: 10px; font-weight: 700;">
+                    Unlimited
+                  </span>
+                {% else %}
+                  <span class="badge" style="background: #EFF6FF; color: #1D4ED8; font-size: 10px; font-weight: 700;">
+                    Quota Controlled
+                  </span>
+                {% endif %}
+              </div>
+
+              <h4 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; color: var(--text-ink); margin: 0 0 10px 0;">
+                {{ ent.service_name }}
+              </h4>
+
+              {% if ent.is_unlimited %}
+                <div style="margin: 18px 0 12px 0; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px; text-align: center;">
+                  <div style="display: inline-flex; align-items: center; gap: 8px; color: #059669; font-weight: 800; font-size: 1.1rem;">
+                    <i data-lucide="infinity" style="width: 20px; height: 20px;"></i>
+                    <span>Unlimited Access</span>
+                  </div>
+                  <div style="font-size: 0.74rem; color: var(--text-muted); margin-top: 4px;">
+                    Daily check-in via turnstile or reception desk
+                  </div>
+                </div>
+              {% else %}
+                <div style="margin: 14px 0 10px 0;">
+                  <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+                    <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Allowance Balance</span>
+                    <span style="font-size: 0.95rem; font-weight: 800; color: var(--primary-plum);">
+                      {{ ent.remaining_units }} / {{ ent.allowed_units }} Remaining
+                    </span>
+                  </div>
+                  
+                  <!-- Progress Bar -->
+                  <div style="width: 100%; height: 8px; background: #E2E8F0; border-radius: 999px; overflow: hidden;">
+                    <div style="width: {{ ent.progress_pct|default(50) }}%; height: 100%; background: linear-gradient(90deg, var(--primary-plum) 0%, var(--primary-pink) 100%); border-radius: 999px;"></div>
+                  </div>
+
+                  <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--text-muted); margin-top: 6px;">
+                    <span>Consumed: {{ ent.consumed_units|default(0) }}</span>
+                    <span>Valid through contract end</span>
+                  </div>
+                </div>
+              {% endif %}
+            </div>
+
+            <div style="border-top: 1px solid var(--border-line); padding-top: 14px; margin-top: 12px; display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 0.75rem; color: var(--text-muted);">
+                <i data-lucide="check" style="width: 12px; height: 12px; color: #10B981; display: inline-block;"></i> Authorized
+              </span>
+              {% if 'Training' in ent.service_name %}
+                <a href="{{ url_for('member.trainer') }}" class="btn btn-outline btn-sm" style="font-size: 0.75rem; padding: 4px 10px;">
+                  Book Coach
+                </a>
+              {% elif 'Class' in ent.service_name %}
+                <a href="{{ url_for('member.classes') }}" class="btn btn-outline btn-sm" style="font-size: 0.75rem; padding: 4px 10px;">
+                  Classes
+                </a>
+              {% else %}
+                <span style="font-size: 0.75rem; font-weight: 700; color: var(--primary-pink);">Ready at Counter</span>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="card" style="padding: 24px; grid-column: 1 / -1; text-align: center; background: #F8FAFC; border: 1px dashed #CBD5E1;">
+          <i data-lucide="layers" style="width: 36px; height: 36px; color: var(--text-muted); margin-bottom: 8px;"></i>
+          <h4 style="font-weight: 700; color: var(--text-ink); margin: 0 0 4px 0;">No Active Entitlements</h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0 0 14px 0;">
+            Activate or renew a membership package below to unlock service allowances and gym floor entry.
+          </p>
+          <a href="#available-packages" class="btn btn-primary btn-sm">Explore Gym Packages</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- 3. AVAILABLE COMMERCIAL PACKAGES (COMPARISON MATRIX)                      -->
+  <!-- ========================================================================= -->
+  <div id="available-packages">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 18px; flex-wrap: wrap; gap: 10px;">
+      <div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--primary-pink); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 2px;">
+          Commercial Tier Catalogue
+        </div>
+        <h3 style="font-family: var(--font-heading); font-size: 1.4rem; font-weight: 800; color: var(--text-ink); margin: 0;">
+          Select or Upgrade Your Gym Tier
+        </h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin: 2px 0 0 0;">
+          Official packages with guaranteed service quotas and front-desk cash checkout.
+        </p>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px;">
       {% for p in plans %}
-        <div class="card" style="padding: 22px; border-radius: 14px; background: #FFFFFF; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--border-line);">
+        <div class="card" style="padding: 26px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--border-line); box-shadow: var(--shadow-sm); transition: transform 0.2s, box-shadow 0.2s;">
           <div>
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 0.75rem; font-weight: 800; color: var(--primary-plum); text-transform: uppercase;">{{ p.duration_days }} Days Access</span>
-              <span class="badge badge-plum">TIER</span>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <span class="badge badge-pink" style="font-size: 11px; font-weight: 700; text-transform: uppercase;">
+                {{ p.duration_days }} DAYS &bull; {{ (p.duration_type or 'Monthly')|capitalize }}
+              </span>
+              <span class="badge" style="background: rgba(147, 51, 234, 0.1); color: #9333EA; font-weight: 700; font-size: 10px;">
+                v{{ p.version or '1.0' }}
+              </span>
             </div>
-            <h4 style="font-family: var(--font-heading); font-size: 1.35rem; font-weight: 800; margin: 10px 0 4px 0; color: var(--text-ink);">{{ p.name }}</h4>
-            <div style="font-size: 1.6rem; font-weight: 800; color: var(--primary-plum); margin-bottom: 10px;">
-              KES {{ "{:,.0f}".format(p.price|float) if p.price else '0' }}
+
+            <h4 style="font-family: var(--font-heading); font-size: 1.45rem; font-weight: 800; margin: 0 0 8px 0; color: var(--text-ink);">
+              {{ p.name }}
+            </h4>
+
+            <div style="display: flex; align-items: baseline; gap: 6px; margin-bottom: 14px;">
+              <span style="font-family: var(--font-heading); font-size: 2rem; font-weight: 800; color: var(--primary-pink);">
+                KES {{ "{:,.0f}".format(p.price|float) if p.price else '0' }}
+              </span>
+              <span style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">/ {{ p.duration_days }} days</span>
             </div>
-            <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0 0 18px 0; line-height: 1.5;">
+
+            <p style="font-size: 0.86rem; color: var(--text-secondary); margin: 0 0 18px 0; line-height: 1.5; min-height: 40px;">
               {{ p.description or 'All inclusive access to gym floor, locker amenities, and specialist movement sessions.' }}
             </p>
+
+            <!-- Entitlements List -->
+            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px; margin-bottom: 20px;">
+              <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">
+                Included Benefits
+              </div>
+              {% if p.benefits and p.benefits is iterable and p.benefits is not string %}
+                <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px;">
+                  {% for b in p.benefits %}
+                    <li style="font-size: 12px; color: var(--text-ink); display: flex; align-items: center; gap: 8px;">
+                      <i data-lucide="check" style="width: 14px; height: 14px; color: var(--primary-pink); flex-shrink: 0;"></i>
+                      <span>{{ b }}</span>
+                    </li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px;">
+                  <li style="font-size: 12px; color: var(--text-ink); display: flex; align-items: center; gap: 8px;">
+                    <i data-lucide="check" style="width: 14px; height: 14px; color: var(--primary-pink); flex-shrink: 0;"></i>
+                    <span>Full Gym Facility &amp; Locker Access</span>
+                  </li>
+                  <li style="font-size: 12px; color: var(--text-ink); display: flex; align-items: center; gap: 8px;">
+                    <i data-lucide="check" style="width: 14px; height: 14px; color: var(--primary-pink); flex-shrink: 0;"></i>
+                    <span>Trainer Assessment &amp; Guidance</span>
+                  </li>
+                  <li style="font-size: 12px; color: var(--text-ink); display: flex; align-items: center; gap: 8px;">
+                    <i data-lucide="check" style="width: 14px; height: 14px; color: var(--primary-pink); flex-shrink: 0;"></i>
+                    <span>Group Fitness Classes</span>
+                  </li>
+                </ul>
+              {% endif %}
+            </div>
           </div>
 
-          <button type="button" class="btn btn-primary" style="width: 100%; justify-content: center;"
-                  data-id="{{ p.id }}" data-name="{{ p.name }}"
-                  onclick="selectPlanForRequest(this)">
-            Select Plan
-          </button>
+          <div>
+            <button type="button" class="btn btn-primary" style="width: 100%; justify-content: center; font-weight: 700;"
+              onclick="initiateCheckout('{{ p.id }}', '{{ p.name }}', '{{ p.price }}', '{{ p.duration_days }}')">
+              <i data-lucide="shopping-bag" style="width: 16px; height: 16px;"></i>
+              <span>Select &amp; Checkout</span>
+            </button>
+          </div>
         </div>
       {% endfor %}
     </div>
   </div>
 
-  <!-- Membership Requests History -->
+  <!-- ========================================================================= -->
+  <!-- 4. MEMBERSHIP REQUESTS & RECENT BILLING HISTORY                          -->
+  <!-- ========================================================================= -->
   <div class="card" style="padding: 24px;">
-    <h3 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; margin: 0 0 16px 0; color: var(--text-ink);">My Plan Change Requests</h3>
-    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <div>
+        <h4 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; color: var(--text-ink); margin: 0;">
+          Membership Requests &amp; Billing Ledger
+        </h4>
+        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 2px 0 0 0;">
+          Audit history of tier upgrade requests, freeze notices, and cashier receipts
+        </p>
+      </div>
+    </div>
+
     {% if requests %}
-      <div class="table-responsive">
-        <table class="table-modern">
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
           <thead>
-            <tr>
-              <th>Date</th>
-              <th>Type</th>
-              <th>Target Plan</th>
-              <th>Status</th>
-              <th>Admin Note</th>
+            <tr style="background: #F8FAFC; border-bottom: 1px solid var(--border-line);">
+              <th style="padding: 10px 14px; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Type</th>
+              <th style="padding: 10px 14px; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Details / Reason</th>
+              <th style="padding: 10px 14px; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Submission Date</th>
+              <th style="padding: 10px 14px; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Status</th>
             </tr>
           </thead>
           <tbody>
             {% for r in requests %}
-              <tr>
-                <td>{{ r.created_at[:10] }}</td>
-                <td style="font-weight: 700; text-transform: capitalize;">{{ r.request_type }}</td>
-                <td>{{ r.target_plan.name if r.target_plan else 'N/A' }}</td>
-                <td>
-                  {% if r.status == 'approved' %}
-                    <span class="badge badge-success">Approved</span>
-                  {% elif r.status == 'rejected' %}
-                    <span class="badge badge-rose">Declined</span>
-                  {% else %}
-                    <span class="badge badge-warning">Pending Desk Review</span>
+              <tr style="border-bottom: 1px solid var(--border-line);">
+                <td style="padding: 12px 14px; font-weight: 700; color: var(--text-ink);">
+                  <span class="badge" style="background: #EFF6FF; color: #1D4ED8; font-size: 10px; text-transform: uppercase;">
+                    {{ r.request_type }}
+                  </span>
+                </td>
+                <td style="padding: 12px 14px; color: var(--text-secondary);">
+                  {{ r.reason or 'Standard membership modification request' }}
+                  {% if r.freeze_start_date %}
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">
+                      Period: {{ r.freeze_start_date }} to {{ r.freeze_end_date }}
+                    </div>
                   {% endif %}
                 </td>
-                <td style="color: var(--text-muted);">{{ r.admin_notes or '—' }}</td>
+                <td style="padding: 12px 14px; color: var(--text-muted);">
+                  {{ r.created_at[:10] if r.created_at else 'Recent' }}
+                </td>
+                <td style="padding: 12px 14px;">
+                  {% if r.status == 'approved' %}
+                    <span class="badge" style="background: #D1FAE5; color: #059669; font-weight: 700; font-size: 10px;">Approved</span>
+                  {% elif r.status == 'rejected' %}
+                    <span class="badge" style="background: #FEE2E2; color: #DC2626; font-weight: 700; font-size: 10px;">Rejected</span>
+                  {% else %}
+                    <span class="badge" style="background: #FEF3C7; color: #D97706; font-weight: 700; font-size: 10px;">Pending Review</span>
+                  {% endif %}
+                </td>
               </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
     {% else %}
-      <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0;">No pending or previous plan change requests.</p>
+      <div style="text-align: center; padding: 24px; color: var(--text-muted); font-size: 0.85rem;">
+        No pending membership requests or billing disputes logged.
+      </div>
     {% endif %}
   </div>
 
 </div>
 
-<!-- Plan Request Modal -->
-<div id="membershipRequestModal" class="modal-overlay">
-  <div class="modal-box">
-    <div class="modal-header">
+<!-- ========================================================================= -->
+<!-- MODAL: CHECKOUT & PAYMENT METHOD SELECTOR                                -->
+<!-- ========================================================================= -->
+<div id="checkoutModal" class="modal-overlay">
+  <div class="modal-box" style="max-width: 600px; padding: 28px; border-radius: 20px;">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-line);">
       <div>
-        <h3 class="modal-title">Request Plan Change</h3>
-        <p class="modal-subtitle">Submit your renewal or upgrade request to the front desk</p>
+        <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary-pink); text-transform: uppercase; letter-spacing: 0.08em;">
+          Commercial Checkout
+        </div>
+        <h3 style="font-family: var(--font-heading); font-size: 1.35rem; font-weight: 800; color: var(--text-ink); margin: 2px 0 0 0;">
+          Confirm Plan &amp; Select Payment Mode
+        </h3>
       </div>
-      <button type="button" class="modal-close" onclick="closeModal('membershipRequestModal')">&times;</button>
+      <button type="button" onclick="closeModal('checkoutModal')" style="background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 4px;">
+        <i data-lucide="x" style="width: 20px; height: 20px;"></i>
+      </button>
     </div>
-    <form action="{{ url_for('member.request_membership') }}" method="POST">
-      <div class="modal-body">
-        <div class="form-group">
-          <label class="form-label" for="request_type">Request Type</label>
-          <select name="request_type" id="request_type" class="form-control">
-            <option value="renewal">Plan Renewal</option>
-            <option value="upgrade">Tier Upgrade</option>
-            <option value="freeze">Temporary Freeze</option>
-          </select>
+
+    <!-- Order Item Summary -->
+    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 14px; padding: 18px; margin-bottom: 20px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <div>
+          <h4 id="coPackageName" style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; color: var(--text-ink); margin: 0;">
+            Package Name
+          </h4>
+          <span id="coPackageDuration" style="font-size: 0.78rem; color: var(--text-muted);">
+            30 Days Full Access
+          </span>
         </div>
-        <div class="form-group">
-          <label class="form-label" for="target_plan_id">Target Membership Tier</label>
-          <select name="target_plan_id" id="target_plan_id" class="form-control">
-            {% for p in plans %}
-              <option value="{{ p.id }}">{{ p.name }} &bull; KES {{ p.price }} ({{ p.duration_days }} days)</option>
-            {% endfor %}
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="member_notes">Additional Notes</label>
-          <textarea name="notes" id="member_notes" class="form-control" rows="3" placeholder="Preferred start date, freeze duration reason, etc..."></textarea>
+        <div style="text-align: right;">
+          <div id="coPackagePrice" style="font-family: var(--font-heading); font-size: 1.45rem; font-weight: 800; color: var(--primary-pink);">
+            KES 0
+          </div>
+          <span style="font-size: 0.72rem; color: var(--text-muted);">Official Fee</span>
         </div>
       </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" onclick="closeModal('membershipRequestModal')">Cancel</button>
-        <button type="submit" class="btn btn-primary">Submit Request</button>
+    </div>
+
+    <!-- Optional Add-ons Selection -->
+    <div style="margin-bottom: 20px;">
+      <label style="font-weight: 700; color: var(--text-ink); font-size: 0.85rem; display: block; margin-bottom: 8px;">
+        Enhance Your Contract with Add-ons (Optional)
+      </label>
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <label style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px; cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <input type="checkbox" id="addon_locker" value="1000" onchange="recalculateTotal()" style="width: 16px; height: 16px; accent-color: var(--primary-pink);">
+            <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-ink);">Permanent Locker Rental (30 Days)</span>
+          </div>
+          <span style="font-size: 0.85rem; font-weight: 700; color: var(--primary-plum);">+ KES 1,000</span>
+        </label>
+        <label style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px; cursor: pointer;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <input type="checkbox" id="addon_towel" value="500" onchange="recalculateTotal()" style="width: 16px; height: 16px; accent-color: var(--primary-pink);">
+            <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-ink);">Daily Fresh Towel Service</span>
+          </div>
+          <span style="font-size: 0.85rem; font-weight: 700; color: var(--primary-plum);">+ KES 500</span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Total Due Calculation -->
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #FAF5FF; border-radius: 12px; margin-bottom: 22px; border: 1px solid rgba(147, 51, 234, 0.2);">
+      <span style="font-weight: 700; color: var(--primary-plum); font-size: 0.9rem;">Total Payable (KES)</span>
+      <span id="coTotalDue" style="font-family: var(--font-heading); font-size: 1.6rem; font-weight: 800; color: var(--primary-plum);">
+        KES 0
+      </span>
+    </div>
+
+    <!-- Payment Mode Selector Form -->
+    <form id="checkoutSubmitForm" method="POST" action="{{ url_for('member.request_membership') }}">
+      <input type="hidden" id="formTargetPlanId" name="target_plan_id" value="">
+      <input type="hidden" name="request_type" value="upgrade">
+      <input type="hidden" id="formReasonNotes" name="reason" value="Trainee self-checkout order">
+
+      <div style="margin-bottom: 20px;">
+        <label style="font-weight: 700; color: var(--text-ink); font-size: 0.88rem; display: block; margin-bottom: 10px;">
+          Choose Payment Mode
+        </label>
+
+        <!-- Payment Option 1: Cash at Reception Desk (Recommended) -->
+        <label style="display: block; border: 2px solid var(--primary-pink); background: rgba(236, 72, 153, 0.04); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer;">
+          <div style="display: flex; align-items: flex-start; gap: 12px;">
+            <input type="radio" name="payment_method" value="cash" checked style="margin-top: 3px; accent-color: var(--primary-pink);">
+            <div>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-weight: 800; font-size: 0.95rem; color: var(--text-ink);">Physical Cash at Reception Desk</span>
+                <span class="badge badge-pink" style="font-size: 10px; font-weight: 700;">ACTIVE DESK STANDARD</span>
+              </div>
+              <p style="font-size: 0.8rem; color: var(--text-muted); margin: 4px 0 0 0; line-height: 1.4;">
+                Generates an official invoice and payment reference. Pay at the gym counter to receive an official receipt and instant turnstile activation.
+              </p>
+            </div>
+          </div>
+        </label>
+
+        <!-- Payment Option 2: Safaricom M-Pesa STK Push -->
+        <label style="display: block; border: 1px solid #E2E8F0; background: #F8FAFC; border-radius: 12px; padding: 14px 16px; cursor: pointer;">
+          <div style="display: flex; align-items: flex-start; gap: 12px;">
+            <input type="radio" name="payment_method" value="mpesa" style="margin-top: 3px; accent-color: var(--primary-pink);" onchange="toggleMpesaNotice(true)">
+            <div style="flex: 1;">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <span style="font-weight: 800; font-size: 0.95rem; color: var(--text-ink);">Safaricom M-Pesa (STK Push)</span>
+                <span class="badge" style="background: #E2E8F0; color: #475569; font-size: 10px; font-weight: 700;">SWIFTA INTEGRATION</span>
+              </div>
+              <p style="font-size: 0.8rem; color: var(--text-muted); margin: 4px 0 0 0; line-height: 1.4;">
+                Direct STK prompt to your Safaricom mobile phone.
+              </p>
+
+              <!-- M-Pesa Advisory Box -->
+              <div id="mpesaAdvisoryBox" style="display: none; margin-top: 10px; background: #FFFBEB; border: 1px solid #FCD34D; border-radius: 8px; padding: 10px;">
+                <div style="font-size: 0.78rem; color: #92400E; line-height: 1.4;">
+                  <strong>Notice:</strong> Automated Swifta M-Pesa gateway connection is currently being scheduled. Please pay with <strong>Physical Cash at the Reception Desk</strong> for immediate confirmation.
+                </div>
+              </div>
+            </div>
+          </div>
+        </label>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 16px; border-top: 1px solid var(--border-line);">
+        <button type="button" class="btn btn-outline" onclick="closeModal('checkoutModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="font-weight: 700;">
+          <i data-lucide="check-circle" style="width: 16px; height: 16px;"></i>
+          <span>Confirm &amp; Place Order</span>
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL: REQUEST MEMBERSHIP FREEZE                                         -->
+<!-- ========================================================================= -->
+<div id="freezeRequestModal" class="modal-overlay">
+  <div class="modal-box" style="max-width: 500px; padding: 26px; border-radius: 18px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid var(--border-line);">
+      <div>
+        <div style="font-size: 0.72rem; font-weight: 700; color: #3B82F6; text-transform: uppercase;">Temporary Suspension</div>
+        <h3 style="font-family: var(--font-heading); font-size: 1.25rem; font-weight: 800; color: var(--text-ink); margin: 0;">Request Membership Freeze</h3>
+      </div>
+      <button type="button" onclick="closeModal('freezeRequestModal')" style="background: none; border: none; cursor: pointer; color: var(--text-muted);">
+        <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+      </button>
+    </div>
+
+    <form method="POST" action="{{ url_for('member.request_membership') }}">
+      <input type="hidden" name="request_type" value="freeze">
+      
+      <div class="grid-2" style="margin-bottom: 14px;">
+        <div class="form-group">
+          <label class="form-label" for="fr_start" style="font-weight: 700;">Freeze Start *</label>
+          <input type="date" id="fr_start" name="freeze_start_date" class="form-control" required onchange="calcFreezeDays()">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="fr_end" style="font-weight: 700;">Freeze End *</label>
+          <input type="date" id="fr_end" name="freeze_end_date" class="form-control" required onchange="calcFreezeDays()">
+        </div>
+      </div>
+
+      <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #1E40AF; font-weight: 600;">
+          <span>Calculated Freeze Duration:</span>
+          <span id="calcFreezeDuration" style="font-weight: 800;">0 Days</span>
+        </div>
+        <div style="font-size: 0.72rem; color: #3B82F6; margin-top: 4px;">
+          Max allowable pause per membership cycle: <strong>14 Days</strong>. Expiration date extends automatically.
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label" for="fr_reason" style="font-weight: 700;">Reason for Freeze *</label>
+        <textarea id="fr_reason" name="reason" class="form-control" rows="2" placeholder="e.g. Travel, medical recovery, study commitments..." required></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 14px; border-top: 1px solid var(--border-line);">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('freezeRequestModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm" style="background: #3B82F6; border-color: #3B82F6;">
+          Submit Freeze Request
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL: MEMBERSHIP REQUEST MODAL (COMPATIBILITY PRESERVED)                 -->
+<!-- ========================================================================= -->
+<div id="membershipRequestModal" class="modal-overlay">
+  <div class="modal-box" style="max-width: 500px; padding: 26px; border-radius: 18px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid var(--border-line);">
+      <h3 style="font-family: var(--font-heading); font-size: 1.25rem; font-weight: 800; color: var(--text-ink); margin: 0;">Plan Change Request</h3>
+      <button type="button" onclick="closeModal('membershipRequestModal')" style="background: none; border: none; cursor: pointer; color: var(--text-muted);">
+        <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+      </button>
+    </div>
+
+    <form method="POST" action="{{ url_for('member.request_membership') }}">
+      <div class="form-group" style="margin-bottom: 14px;">
+        <label class="form-label" for="req_type" style="font-weight: 700;">Request Type *</label>
+        <select id="req_type" name="request_type" class="form-control">
+          <option value="upgrade">Upgrade Current Plan</option>
+          <option value="renewal">Renew Active Plan</option>
+          <option value="downgrade">Downgrade Plan</option>
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 14px;">
+        <label class="form-label" for="target_plan_id" style="font-weight: 700;">Target Tier *</label>
+        <select id="target_plan_id" name="target_plan_id" class="form-control">
+          {% for p in plans %}
+            <option value="{{ p.id }}">{{ p.name }} — KES {{ "{:,.0f}".format(p.price|float) }} ({{ p.duration_days }}d)</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label" for="req_reason" style="font-weight: 700;">Notes for Front Desk</label>
+        <textarea id="req_reason" name="reason" class="form-control" rows="2" placeholder="Any specific requirements..."></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 14px; border-top: 1px solid var(--border-line);">
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('membershipRequestModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-sm">Submit Request</button>
       </div>
     </form>
   </div>
 </div>
 
 <script>
-function selectPlanForRequest(btn) {
-  const planId = btn.getAttribute('data-id');
-  const sel = document.getElementById('target_plan_id');
-  if (sel && planId) {
-    sel.value = planId;
+let selectedBasePrice = 0;
+
+function initiateCheckout(planId, planName, planPrice, durationDays) {
+  selectedBasePrice = Number(planPrice) || 0;
+  document.getElementById('coPackageName').innerText = planName;
+  document.getElementById('coPackageDuration').innerText = durationDays + ' Days Full Access';
+  document.getElementById('coPackagePrice').innerText = 'KES ' + selectedBasePrice.toLocaleString();
+  document.getElementById('formTargetPlanId').value = planId;
+  document.getElementById('formReasonNotes').value = 'Checkout: ' + planName + ' (' + durationDays + ' days)';
+  
+  // Reset checkboxes
+  document.getElementById('addon_locker').checked = false;
+  document.getElementById('addon_towel').checked = false;
+  
+  recalculateTotal();
+  openModal('checkoutModal');
+}
+
+function recalculateTotal() {
+  let total = selectedBasePrice;
+  if (document.getElementById('addon_locker').checked) {
+    total += 1000;
   }
-  openModal('membershipRequestModal');
+  if (document.getElementById('addon_towel').checked) {
+    total += 500;
+  }
+  document.getElementById('coTotalDue').innerText = 'KES ' + total.toLocaleString();
+}
+
+function toggleMpesaNotice(isMpesa) {
+  const box = document.getElementById('mpesaAdvisoryBox');
+  if (box) {
+    box.style.display = isMpesa ? 'block' : 'none';
+  }
+}
+
+// Watch payment mode radios
+document.querySelectorAll('input[name="payment_method"]').forEach(radio => {
+  radio.addEventListener('change', function() {
+    toggleMpesaNotice(this.value === 'mpesa');
+  });
+});
+
+function calcFreezeDays() {
+  const start = document.getElementById('fr_start').value;
+  const end = document.getElementById('fr_end').value;
+  const display = document.getElementById('calcFreezeDuration');
+  if (start && end) {
+    const sDate = new Date(start);
+    const eDate = new Date(end);
+    const diffTime = eDate - sDate;
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    if (diffDays > 0) {
+      display.innerText = diffDays + ' Days';
+      if (diffDays > 14) {
+        display.style.color = '#DC2626';
+        display.innerText += ' (Exceeds 14d limit)';
+      } else {
+        display.style.color = '#1E40AF';
+      }
+    } else {
+      display.innerText = 'Invalid range';
+      display.style.color = '#DC2626';
+    }
+  }
 }
 </script>
 {% endblock %}

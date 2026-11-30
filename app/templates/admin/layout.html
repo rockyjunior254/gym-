@@ -45,21 +45,27 @@
           </a>
         </li>
         <li>
-          <a href="{{ url_for('admin.plans') }}" class="sidebar-link {% if request.endpoint == 'admin.plans' %}active{% endif %}" data-tooltip="Plans & Packages">
-            <span class="sidebar-icon"><i data-lucide="credit-card"></i></span>
-            <span class="nav-label">Plans & Tiers</span>
+          <a href="{{ url_for('admin.plans') }}" class="sidebar-link {% if request.endpoint in ('admin.plans', 'admin.package_catalogue') %}active{% endif %}" data-tooltip="Package Catalogue">
+            <span class="sidebar-icon"><i data-lucide="package"></i></span>
+            <span class="nav-label">Package Catalogue</span>
           </a>
         </li>
         <li>
-          <a href="{{ url_for('admin.subscriptions') }}" class="sidebar-link {% if request.endpoint == 'admin.subscriptions' %}active{% endif %}" data-tooltip="Subscriptions & Renewals">
+          <a href="{{ url_for('admin.services') }}" class="sidebar-link {% if request.endpoint == 'admin.services' %}active{% endif %}" data-tooltip="Services Catalogue">
+            <span class="sidebar-icon"><i data-lucide="dumbbell"></i></span>
+            <span class="nav-label">Services Catalogue</span>
+          </a>
+        </li>
+        <li>
+          <a href="{{ url_for('admin.subscriptions') }}" class="sidebar-link {% if request.endpoint == 'admin.subscriptions' %}active{% endif %}" data-tooltip="Trainee Memberships">
             <span class="sidebar-icon"><i data-lucide="refresh-cw"></i></span>
-            <span class="nav-label">Subscriptions</span>
+            <span class="nav-label">Memberships</span>
           </a>
         </li>
         <li>
-          <a href="{{ url_for('admin.payments') }}" class="sidebar-link {% if request.endpoint == 'admin.payments' %}active{% endif %}" data-tooltip="Cash Payments & Receipts">
+          <a href="{{ url_for('admin.payments') }}" class="sidebar-link {% if request.endpoint == 'admin.payments' %}active{% endif %}" data-tooltip="Billing & Cash Payments">
             <span class="sidebar-icon"><i data-lucide="banknote"></i></span>
-            <span class="nav-label">Cash Payments</span>
+            <span class="nav-label">Billing & Cash</span>
           </a>
         </li>
         <li>

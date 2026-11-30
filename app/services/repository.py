@@ -1371,12 +1371,15 @@ class GymRepository:
     # 14. USER ACCOUNTS & ACCESS CONTROL
     # =========================================================================
     @staticmethod
-    def get_all_user_accounts():
+    def get_all_user_accounts(include_archived: bool = False):
         if not db_service.is_configured:
             return []
         try:
             res = db_service.get_table('profiles').select('*').order('created_at', desc=True).execute()
-            return res.data
+            data = res.data or []
+            if not include_archived:
+                return [u for u in data if not u.get('is_archived', False)]
+            return data
         except Exception as e:
             logger.error(f"Error fetching user accounts: {e}")
             return []
@@ -1827,11 +1830,8 @@ class GymRepository:
                         except Exception:
                             pass
 
-                # 5. Nullify audit log references
-                try:
-                    db_service.get_table('audit_logs').update({'actor_id': None}).eq('actor_id', user_id).execute()
-                except Exception:
-                    pass
+                # 5. Handle audit log references safely (audit_logs is strictly append-only; DO NOT update or delete)
+                # Audit logs remain preserved with their historical actor_id as append-only records.
 
                 # 6. Nullify instructor references on fitness_classes
                 try:
@@ -1876,15 +1876,39 @@ class GymRepository:
                     except Exception:
                         pass
 
-                # 9. Permanently delete from profiles
-                db_service.get_table('profiles').delete().eq('id', user_id).execute()
+                # 9. Delete from profiles, or anonymize & archive if protected by append-only audit foreign keys
+                deleted_permanently = False
+                try:
+                    db_service.get_table('profiles').delete().eq('id', user_id).execute()
+                    deleted_permanently = True
+                except Exception as prof_err:
+                    logger.info(f"Preserving append-only audit reference by anonymizing profile {user_id}: {prof_err}")
+                    db_service.get_table('profiles').update({
+                        'is_active': False,
+                        'is_archived': True,
+                        'full_name': 'Deleted User',
+                        'email': f'deleted_{user_id[:8]}@deleted.local',
+                        'phone': None,
+                        'avatar_url': None,
+                        'archived_at': datetime.datetime.now().isoformat()
+                    }).eq('id', user_id).execute()
 
-                # 10. Permanently purge from Supabase Auth admin
+                # 10. Purge or permanently disable Supabase Auth admin credentials
                 if db_service.admin_auth:
                     try:
                         db_service.admin_auth.delete_user(user_id)
                     except Exception as auth_err:
-                        logger.warning(f"Auth admin deletion notice for {user_id}: {auth_err}")
+                        logger.warning(f"Auth admin delete_user notice for {user_id}: {auth_err}. Disabling & scrambling credentials.")
+                        try:
+                            import uuid as _uuid
+                            db_service.admin_auth.update_user_by_id(user_id, {
+                                'password': _uuid.uuid4().hex + _uuid.uuid4().hex,
+                                'email': f'deleted_{user_id[:8]}@deleted.local',
+                                'app_metadata': {'deleted': True, 'disabled': True},
+                                'ban_duration': '876000h'
+                            })
+                        except Exception as ban_err:
+                            logger.error(f"Error banning auth user {user_id}: {ban_err}")
             else:
                 db_service.get_table('profiles').update({
                     'is_active': False,

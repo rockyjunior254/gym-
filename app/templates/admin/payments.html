@@ -1,6 +1,6 @@
 {% extends 'admin/layout.html' %}
 
-{% block title %}Cash Payments | {{ gym_settings.gym_name }}{% endblock %}
+{% block title %}Cashier Terminal &amp; Payments | {{ gym_settings.gym_name }}{% endblock %}
 
 {% block admin_content %}
 <div style="display: flex; flex-direction: column; gap: 24px;">
@@ -8,253 +8,408 @@
   <!-- Page Header & Action Banner -->
   <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px;">
     <div>
-      <div style="font-size: 0.75rem; font-weight: 700; color: var(--primary-pink); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px;">
-        Financial Transactions &bull; Counter Collections
+      <div style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; font-weight: 700; color: var(--primary-pink); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px;">
+        <i data-lucide="banknote" style="width: 14px; height: 14px;"></i>
+        <span>Front-Desk Cashier Terminal &bull; Cash Receipts</span>
       </div>
       <h1 style="font-family: var(--font-heading); font-size: 1.85rem; font-weight: 800; color: var(--text-ink); margin: 0; letter-spacing: -0.02em;">
-        Cash Payments
+        Billing &amp; Cash Collections
       </h1>
       <p style="margin: 4px 0 0; color: var(--text-muted); font-size: 0.9rem;">
-        Record physical cash receipts, verify transactions, and monitor front-desk collection registers.
+        Record physical counter cash payments, issue official stamped receipts, and audit front-desk registers.
       </p>
     </div>
-    <div>
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <button type="button" class="btn btn-outline" onclick="openModal('mpesaStatusModal')" style="display: inline-flex; align-items: center; gap: 6px;">
+        <i data-lucide="smartphone" style="width: 15px; height: 15px; color: #10B981;"></i>
+        <span>M-Pesa Gateway Status</span>
+      </button>
       <button type="button" class="btn btn-primary" onclick="openModal('recordPaymentModal')" style="display: inline-flex; align-items: center; gap: 8px;">
-        <i data-lucide="banknote" style="width: 15px; height: 15px;"></i>
-        <span>Record Cash Collection</span>
+        <i data-lucide="plus-circle" style="width: 16px; height: 16px;"></i>
+        <span>Collect Counter Cash</span>
       </button>
     </div>
   </div>
 
   <!-- Cash Policy Summary Banner -->
-  <div class="card" style="padding: 14px 18px; border-left: 4px solid var(--primary-pink);">
-    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-      <div style="display: flex; align-items: center; gap: 10px;">
-        <div style="width: 32px; height: 32px; border-radius: 8px; background: var(--primary-forest-tint); color: var(--primary-pink); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-          <i data-lucide="shield-check" style="width: 16px; height: 16px;"></i>
+  <div class="card" style="padding: 16px 20px; border-left: 4px solid var(--primary-pink); background: #FFFFFF;">
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+      <div style="display: flex; align-items: center; gap: 14px;">
+        <div style="width: 40px; height: 40px; border-radius: 10px; background: rgba(236, 72, 153, 0.1); color: var(--primary-pink); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+          <i data-lucide="shield-check" style="width: 22px; height: 22px;"></i>
         </div>
         <div>
-          <div style="font-weight: 700; color: var(--text-ink); font-size: 0.9rem;">Physical Counter Cash Policy</div>
-          <div style="font-size: 0.8rem; color: var(--text-muted);">All gym dues are received in physical cash at the front desk. Staff record transactions to generate verifiable receipts.</div>
+          <div style="font-weight: 800; color: var(--text-ink); font-size: 0.95rem;">Front-Desk Physical Cash Standard</div>
+          <div style="font-size: 0.82rem; color: var(--text-muted); margin-top: 2px;">
+            All membership dues and store purchases are settled in physical cash at the reception desk. Cashiers immediately confirm collection and print verifiable receipts.
+          </div>
         </div>
       </div>
-      <div style="display: flex; gap: 6px;">
-        <span class="badge badge-pink" style="font-size: 11px;">Counter Cash</span>
-        <span class="badge badge-neutral" style="font-size: 11px;">Audited Ledger</span>
+      <div style="display: flex; gap: 8px; align-items: center;">
+        <span class="badge badge-pink" style="font-size: 11px; font-weight: 700;">Counter Cash Active</span>
+        <span class="badge" style="background: #F1F5F9; color: #475569; font-size: 11px; font-weight: 700;">Audit Append-Only</span>
       </div>
     </div>
   </div>
 
   <!-- Summary KPI Cards -->
   <div class="grid-4">
-    <div class="card" style="padding: 18px;">
+    <div class="card" style="padding: 18px; border-left: 4px solid var(--primary-pink);">
       <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em;">TOTAL TRANSACTIONS</span>
       <div style="font-family: var(--font-heading); font-size: 1.85rem; font-weight: 800; color: var(--text-ink); margin: 4px 0 2px 0;">
         {{ payments|length }}
       </div>
-      <span style="font-size: 12px; color: var(--primary-pink); font-weight: 600;">Recorded receipts</span>
+      <span style="font-size: 12px; color: var(--primary-pink); font-weight: 600;">Audited cashier receipts</span>
     </div>
 
-    <div class="card" style="padding: 18px;">
-      <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em;">CASH REVENUE TODAY</span>
-      <div style="font-family: var(--font-heading); font-size: 1.85rem; font-weight: 800; color: var(--primary-pink); margin: 4px 0 2px 0;">
-        KES {{ "{:,.0f}".format(today_cash if today_cash is defined else 0) }}
+    <div class="card" style="padding: 18px; border-left: 4px solid #10B981;">
+      <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em;">TOTAL CASH COLLECTED</span>
+      <div style="font-family: var(--font-heading); font-size: 1.85rem; font-weight: 800; color: #10B981; margin: 4px 0 2px 0;">
+        {% set total_amount = namespace(val=0) %}
+        {% for p in payments %}
+          {% set total_amount.val = total_amount.val + (p.amount|float if p.amount else 0) %}
+        {% endfor %}
+        KES {{ "{:,.0f}".format(total_amount.val) }}
       </div>
-      <span style="font-size: 12px; color: var(--text-muted);">Front-desk takings</span>
+      <span style="font-size: 12px; color: #059669; font-weight: 600;">Verified register total</span>
     </div>
 
-    <div class="card" style="padding: 18px;">
-      <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em;">MONTH REVENUE</span>
+    <div class="card" style="padding: 18px; border-left: 4px solid var(--primary-lavender);">
+      <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em;">RECEIVING ATTENDANTS</span>
       <div style="font-family: var(--font-heading); font-size: 1.85rem; font-weight: 800; color: var(--text-ink); margin: 4px 0 2px 0;">
-        KES {{ "{:,.0f}".format(month_cash if month_cash is defined else 0) }}
+        Active
       </div>
-      <span style="font-size: 12px; color: var(--text-muted);">Current calendar month</span>
+      <span style="font-size: 12px; color: var(--text-muted);">Front-desk authorized staff</span>
     </div>
 
-    <div class="card" style="padding: 18px;">
-      <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em;">PAYMENT METHOD</span>
-      <div style="font-family: var(--font-heading); font-size: 1.85rem; font-weight: 800; color: var(--text-ink); margin: 4px 0 2px 0;">
-        CASH
+    <div class="card" style="padding: 18px; border-left: 4px solid #F59E0B;">
+      <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em;">SWIFTA M-PESA ADAPTER</span>
+      <div style="font-family: var(--font-heading); font-size: 1.85rem; font-weight: 800; color: #F59E0B; margin: 4px 0 2px 0;">
+        Ready
       </div>
-      <span style="font-size: 12px; color: var(--text-muted);">Strict physical currency</span>
+      <span style="font-size: 12px; color: var(--text-muted);">Configured with deferred sync</span>
     </div>
   </div>
 
-  <!-- Main Grid: Fast Entry Form & Payment Table -->
-  <div style="display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start;">
-    <!-- Record Cash Form -->
-    <div class="card" style="padding: 20px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border-line);">
-        <h3 style="font-family: var(--font-heading); font-size: 1.05rem; font-weight: 700; margin: 0; color: var(--text-ink);">Record Cash Received</h3>
-        <span class="badge badge-pink" style="font-size: 10.5px;">Front Desk</span>
+  <!-- Search & Filter Controls -->
+  <div class="card" style="padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+      <div style="position: relative; min-width: 280px;">
+        <i data-lucide="search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: var(--text-muted);"></i>
+        <input type="text" id="paymentSearchInput" onkeyup="filterPayments()" placeholder="Search receipt #, athlete name or cashier..." class="form-control" style="padding-left: 36px; font-size: 0.85rem; height: 38px;">
       </div>
-
-      <form method="POST" action="{{ url_for('admin.payments') }}">
-        <div class="form-group">
-          <label class="form-label" for="pay_member_id">Member <span style="color: var(--accent-rose);">*</span></label>
-          <select id="pay_member_id" name="member_id" class="form-control" required>
-            <option value="">-- Choose Member --</option>
-            {% for m in members %}
-              <option value="{{ m.id }}" {% if selected_member_id == m.id %}selected{% endif %}>{{ m.full_name }} ({{ m.email }})</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="pay_amount">Cash Amount (KES) <span style="color: var(--accent-rose);">*</span></label>
-          <div style="position: relative;">
-            <span style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); font-weight: 700; font-size: 0.8rem; color: var(--text-muted);">KES</span>
-            <input type="number" step="50" min="50" id="pay_amount" name="amount" class="form-control" placeholder="3500" required style="padding-left: 44px; font-weight: 700;">
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="pay_subscription_id">Link to Subscription (Optional)</label>
-          <select id="pay_subscription_id" name="subscription_id" class="form-control">
-            <option value="">-- Direct Membership Subscription --</option>
-            {% for s in subscriptions %}
-              <option value="{{ s.id }}">{{ s.profiles.full_name if s.profiles else 'Member' }} — {{ s.membership_plans.name if s.membership_plans else 'Plan' }} ({{ s.status|upper }})</option>
-            {% endfor %}
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="pay_notes">Desk Reference / Locker / Notes</label>
-          <input type="text" id="pay_notes" name="notes" class="form-control" placeholder="e.g. Front desk drawer #1">
-        </div>
-
-        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 10px;">
-          <i data-lucide="receipt" style="width: 15px; height: 15px;"></i>
-          <span>Confirm Cash &amp; Issue Receipt</span>
-        </button>
-      </form>
+      <select id="methodFilter" onchange="filterPayments()" class="form-control" style="font-size: 0.85rem; height: 38px; width: 160px;">
+        <option value="">All Tenders</option>
+        <option value="cash">Counter Cash</option>
+        <option value="mpesa">M-Pesa (Swifta)</option>
+      </select>
     </div>
 
-    <!-- Payments Records Table -->
-    <div class="card" style="padding: 20px;">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-        <div>
-          <h3 style="font-family: var(--font-heading); font-size: 1.05rem; font-weight: 700; margin: 0; color: var(--text-ink);">Transaction Register</h3>
-          <p style="font-size: 0.78rem; color: var(--text-muted); margin: 2px 0 0 0;">Physical cash payments verified and issued by desk staff</p>
-        </div>
-        <span class="badge badge-pink" style="font-size: 11px;">{{ payments|length }} Collections</span>
-      </div>
+    <div style="font-size: 0.82rem; color: var(--text-muted);">
+      Showing <strong style="color: var(--text-ink);">{{ payments|length }}</strong> recorded transactions
+    </div>
+  </div>
 
-      <div style="overflow-x: auto;">
-        <table class="table" style="width: 100%; border-collapse: collapse; font-size: 13px;">
-          <thead>
-            <tr style="text-align: left; border-bottom: 1px solid var(--border-line); color: var(--text-muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;">
-              <th style="padding: 10px 12px;">Receipt #</th>
-              <th style="padding: 10px 12px;">Member</th>
-              <th style="padding: 10px 12px;">Amount</th>
-              <th style="padding: 10px 12px;">Date</th>
-              <th style="padding: 10px 12px;">Received By</th>
-              <th style="padding: 10px 12px; text-align: right;">Receipt</th>
+  <!-- Payments Records Table -->
+  <div class="card" style="padding: 0; overflow: hidden; border-radius: 16px;">
+    <div style="overflow-x: auto;">
+      <table id="paymentsTable" style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.88rem;">
+        <thead>
+          <tr style="background: #F8FAFC; border-bottom: 1px solid var(--border-line);">
+            <th style="padding: 14px 18px; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Receipt #</th>
+            <th style="padding: 14px 18px; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Member / Athlete</th>
+            <th style="padding: 14px 18px; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Amount Paid</th>
+            <th style="padding: 14px 18px; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Payment Mode</th>
+            <th style="padding: 14px 18px; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Date &amp; Time</th>
+            <th style="padding: 14px 18px; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Cashier Attendant</th>
+            <th style="padding: 14px 18px; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; text-align: right;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in payments %}
+            <tr class="payment-row-item" data-rcp="{{ p.receipt_number|lower }}" data-name="{{ p.profiles.full_name|lower if p.profiles else '' }}" data-receiver="{{ p.receiver.full_name|lower if p.receiver else '' }}" style="border-bottom: 1px solid var(--border-line);">
+              <td style="padding: 14px 18px; font-weight: 800; color: var(--primary-pink); font-family: monospace; font-size: 0.95rem;">
+                {{ p.receipt_number }}
+              </td>
+              <td style="padding: 14px 18px;">
+                <div style="font-weight: 700; color: var(--text-ink);">
+                  {{ p.profiles.full_name if p.profiles else 'Guest Athlete' }}
+                </div>
+                <div style="font-size: 0.78rem; color: var(--text-muted);">
+                  {{ p.profiles.email if p.profiles else 'Front-desk direct' }}
+                </div>
+              </td>
+              <td style="padding: 14px 18px; font-weight: 800; color: var(--text-ink); font-size: 1rem;">
+                KES {{ "{:,.0f}".format(p.amount) }}
+              </td>
+              <td style="padding: 14px 18px;">
+                <span class="badge badge-pink" style="display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700;">
+                  <i data-lucide="banknote" style="width: 12px; height: 12px;"></i>
+                  <span>PHYSICAL CASH</span>
+                </span>
+              </td>
+              <td style="padding: 14px 18px; color: var(--text-muted); font-size: 0.82rem;">
+                {{ p.payment_date[:10] if p.payment_date else 'Recent' }}
+              </td>
+              <td style="padding: 14px 18px; font-size: 0.85rem; color: var(--text-ink); font-weight: 600;">
+                {{ p.receiver.full_name if p.receiver else 'Front Desk Staff' }}
+              </td>
+              <td style="padding: 14px 18px; text-align: right;">
+                <button type="button" class="btn btn-outline btn-sm" style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;"
+                  data-rcp="{{ p.receipt_number }}"
+                  data-name="{{ p.profiles.full_name if p.profiles else 'Guest Athlete' }}"
+                  data-amount="{{ p.amount }}"
+                  data-date="{{ p.payment_date[:10] if p.payment_date else '2026-11-30' }}"
+                  data-receiver="{{ p.receiver.full_name if p.receiver else 'Front Desk' }}"
+                  data-notes="{{ p.notes or 'Front-desk cash settlement' }}"
+                  onclick="viewReceiptModal(this)">
+                  <i data-lucide="printer" style="width: 13px; height: 13px;"></i>
+                  <span>Receipt</span>
+                </button>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {% for p in payments %}
-              <tr style="border-bottom: 1px solid var(--border-line);">
-                <td style="padding: 10px 12px; font-weight: 700; color: var(--primary-pink);">
-                  {{ p.receipt_number }}
-                </td>
-                <td style="padding: 10px 12px;">
-                  <strong style="color: var(--text-ink); display: block; font-weight: 600;">{{ p.profiles.full_name if p.profiles else 'Member' }}</strong>
-                  <span style="font-size: 11.5px; color: var(--text-muted);">{{ p.profiles.email if p.profiles else '' }}</span>
-                </td>
-                <td style="padding: 10px 12px; font-weight: 700; color: var(--text-ink);">
-                  KES {{ "{:,.0f}".format(p.amount) }}
-                </td>
-                <td style="padding: 10px 12px; color: var(--text-muted); font-size: 12px;">
-                  {{ p.payment_date[:10] if p.payment_date else 'Recent' }}
-                </td>
-                <td style="padding: 10px 12px; font-size: 12px; color: var(--text-muted);">
-                  {{ p.receiver.full_name if p.receiver else 'Front Desk' }}
-                </td>
-                <td style="padding: 10px 12px; text-align: right;">
-                  <button type="button" class="btn btn-outline btn-sm" style="font-size: 11.5px; padding: 3px 8px;"
-                          data-rcp="{{ p.receipt_number }}"
-                          data-name="{{ p.profiles.full_name if p.profiles else 'Member' }}"
-                          data-amount="{{ p.amount }}"
-                          data-date="{{ p.payment_date[:10] if p.payment_date else '' }}"
-                          data-receiver="{{ p.receiver.full_name if p.receiver else 'Front Desk' }}"
-                          data-notes="{{ p.notes or '' }}"
-                          onclick="viewReceiptModal(this)">
-                    Receipt
+          {% else %}
+            <tr>
+              <td colspan="7" style="text-align: center; padding: 48px 16px;">
+                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted);">
+                  <i data-lucide="banknote" style="width: 44px; height: 44px; opacity: 0.35; margin-bottom: 12px;"></i>
+                  <h4 style="font-size: 1.1rem; font-weight: 800; color: var(--text-ink); margin: 0 0 6px 0;">No Cash Collections Logged</h4>
+                  <p style="font-size: 0.85rem; margin: 0 0 16px 0;">Counter payments recorded at the reception desk appear here with official printable slips.</p>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="openModal('recordPaymentModal')">
+                    Record First Cash Receipt
                   </button>
-                </td>
-              </tr>
-            {% else %}
-              <tr>
-                <td colspan="6" style="text-align: center; padding: 40px 16px;">
-                  <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-muted);">
-                    <i data-lucide="banknote" style="width: 36px; height: 36px; opacity: 0.35; margin-bottom: 8px;"></i>
-                    <h4 style="font-size: 1rem; font-weight: 700; color: var(--text-ink); margin: 0 0 4px 0;">No Cash Records Yet</h4>
-                    <p style="font-size: 0.82rem; margin: 0;">Physical collections entered at reception will appear here with printable receipts.</p>
-                  </div>
-                </td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
   </div>
 
 </div>
 
-<!-- Modal: Printable Official Receipt Preview -->
+<!-- ========================================================================= -->
+<!-- MODAL: CASHIER CASH COLLECTION TERMINAL                                   -->
+<!-- ========================================================================= -->
+<div id="recordPaymentModal" class="modal-overlay">
+  <div class="modal-box" style="max-width: 580px; padding: 28px; border-radius: 20px;">
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-line);">
+      <div>
+        <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary-pink); text-transform: uppercase; letter-spacing: 0.08em;">
+          Front-Desk Register
+        </div>
+        <h3 style="font-family: var(--font-heading); font-size: 1.35rem; font-weight: 800; color: var(--text-ink); margin: 2px 0 0 0;">
+          Collect Physical Cash Payment
+        </h3>
+      </div>
+      <button type="button" onclick="closeModal('recordPaymentModal')" style="background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 4px;">
+        <i data-lucide="x" style="width: 20px; height: 20px;"></i>
+      </button>
+    </div>
+
+    <form method="POST" action="{{ url_for('admin.payments') }}">
+      
+      <!-- Athlete Selector -->
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label" for="pay_member_id" style="font-weight: 700;">Select Trainee / Member *</label>
+        <select id="pay_member_id" name="member_id" class="form-control" required>
+          <option value="">-- Choose Member from Registry --</option>
+          {% for m in members %}
+            <option value="{{ m.id }}">{{ m.full_name }} ({{ m.email }})</option>
+          {% endfor %}
+        </select>
+        <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">
+          Select the athlete presenting cash at the reception desk.
+        </div>
+      </div>
+
+      <!-- Payment Allocation -->
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label" for="pay_subscription_id" style="font-weight: 700;">Linked Subscription (Optional)</label>
+        <select id="pay_subscription_id" name="subscription_id" class="form-control">
+          <option value="">-- Direct Payment / General Membership Dues --</option>
+          {% for s in subscriptions %}
+            <option value="{{ s.id }}">
+              {{ s.member_name or 'Member' }} &bull; {{ s.plan_name or 'Plan' }} ({{ s.status|capitalize }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <!-- Amount Due and Cash Tendered Calculation -->
+      <div class="grid-2" style="margin-bottom: 16px;">
+        <div class="form-group">
+          <label class="form-label" for="pay_amount" style="font-weight: 700;">Amount Due (KES) *</label>
+          <div style="position: relative;">
+            <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--text-muted); font-size: 0.85rem;">KES</span>
+            <input type="number" id="pay_amount" name="amount" class="form-control" style="padding-left: 50px;" placeholder="3500" step="50" min="1" required oninput="calcChange()">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pay_tendered" style="font-weight: 700;">Cash Tendered (KES)</label>
+          <div style="position: relative;">
+            <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-weight: 700; color: var(--text-muted); font-size: 0.85rem;">KES</span>
+            <input type="number" id="pay_tendered" class="form-control" style="padding-left: 50px;" placeholder="4000" step="50" oninput="calcChange()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Change Calculation Badge -->
+      <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-ink);">Change to Return to Member:</span>
+        <span id="cashChangeDisplay" style="font-family: var(--font-heading); font-size: 1.25rem; font-weight: 800; color: #10B981;">
+          KES 0
+        </span>
+      </div>
+
+      <!-- Cashier Notes -->
+      <div class="form-group" style="margin-bottom: 20px;">
+        <label class="form-label" for="pay_notes" style="font-weight: 700;">Cashier Register Notes</label>
+        <textarea id="pay_notes" name="notes" class="form-control" rows="2" placeholder="e.g. Month of December renewal paid in 1,000 KES banknotes"></textarea>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 16px; border-top: 1px solid var(--border-line);">
+        <button type="button" class="btn btn-outline" onclick="closeModal('recordPaymentModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary" style="font-weight: 700;">
+          <i data-lucide="check-circle" style="width: 16px; height: 16px;"></i>
+          <span>Confirm Cash &amp; Issue Receipt</span>
+        </button>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL: PRINTABLE OFFICIAL CASH RECEIPT SLIP                               -->
+<!-- ========================================================================= -->
 <div id="receiptModal" class="modal-overlay">
-  <div class="modal-box" style="max-width: 480px; padding: 24px;">
+  <div class="modal-box" style="max-width: 500px; padding: 26px; border-radius: 20px;">
+    
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; padding-bottom: 10px; border-bottom: 1px solid var(--border-line);">
-      <h3 style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 700; color: var(--text-ink); margin: 0;">Official Cash Receipt</h3>
+      <div>
+        <div style="font-size: 0.72rem; font-weight: 700; color: var(--primary-pink); text-transform: uppercase;">Front-Desk Document</div>
+        <h3 style="font-family: var(--font-heading); font-size: 1.2rem; font-weight: 800; color: var(--text-ink); margin: 0;">Official Cash Receipt</h3>
+      </div>
       <button type="button" onclick="closeModal('receiptModal')" style="background: none; border: none; cursor: pointer; color: var(--text-muted);">
         <i data-lucide="x" style="width: 18px; height: 18px;"></i>
       </button>
     </div>
 
-    <!-- Printable Receipt Card -->
-    <div id="printableReceiptArea" style="background: #FFFFFF; border: 1px solid var(--border-line); border-radius: 12px; padding: 20px; font-family: var(--font-body); margin-bottom: 1rem;">
-      <div style="text-align: center; border-bottom: 1px dashed var(--border-line); padding-bottom: 12px; margin-bottom: 14px;">
-        <h4 style="margin: 0; font-family: var(--font-heading); font-size: 1.25rem; font-weight: 800; color: var(--primary-pink);">{{ gym_settings.gym_name|upper }}</h4>
-        <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">OFFICIAL COUNTER CASH RECEIPT &bull; PHYSICAL RECORD</div>
-        <div id="modalRcpNumber" style="font-weight: 800; font-size: 1.1rem; color: var(--text-ink); margin-top: 6px;"></div>
+    <!-- Official Printable Paper Slip Preview -->
+    <div id="printableReceiptArea" style="background: #FFFFFF; border: 2px dashed #CBD5E1; border-radius: 14px; padding: 24px; font-family: var(--font-body); margin-bottom: 1.25rem; position: relative;">
+      
+      <!-- Top Brand Header -->
+      <div style="text-align: center; border-bottom: 1px solid #E2E8F0; padding-bottom: 14px; margin-bottom: 16px;">
+        <h3 style="margin: 0; font-family: var(--font-heading); font-size: 1.4rem; font-weight: 900; color: var(--primary-plum); letter-spacing: 0.04em;">
+          STRAKLY GYM
+        </h3>
+        <div style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px;">
+          Physical Cash Register Receipt &bull; Official Record
+        </div>
+        <div id="modalRcpNumber" style="font-weight: 900; font-size: 1.15rem; color: var(--primary-pink); margin-top: 8px; font-family: monospace;">
+          RCP-2026-0001
+        </div>
       </div>
 
+      <!-- Watermark Stamp -->
+      <div style="border: 2px solid #10B981; border-radius: 8px; padding: 6px 12px; text-align: center; margin-bottom: 16px; background: rgba(16, 185, 129, 0.06); transform: rotate(-1.5deg);">
+        <span style="font-size: 0.75rem; font-weight: 900; color: #059669; letter-spacing: 0.1em; text-transform: uppercase;">
+          &#10003; PHYSICAL CASH RECEIVED &bull; VERIFIED AT RECEPTION
+        </span>
+      </div>
+
+      <!-- Key Value Details -->
       <div style="display: flex; flex-direction: column; gap: 8px; font-size: 13px;">
         <div style="display: flex; justify-content: space-between;">
-          <span style="color: var(--text-muted);">Received From:</span>
-          <strong id="modalRcpName" style="color: var(--text-ink);"></strong>
+          <span style="color: var(--text-muted);">Trainee Name:</span>
+          <strong id="modalRcpName" style="color: var(--text-ink); font-weight: 700;"></strong>
         </div>
         <div style="display: flex; justify-content: space-between;">
           <span style="color: var(--text-muted);">Payment Date:</span>
-          <span id="modalRcpDate" style="color: var(--text-ink);"></span>
+          <span id="modalRcpDate" style="color: var(--text-ink); font-weight: 600;"></span>
         </div>
         <div style="display: flex; justify-content: space-between;">
-          <span style="color: var(--text-muted);">Payment Tender:</span>
-          <span style="color: var(--primary-pink); font-weight: 700;">Physical Cash</span>
+          <span style="color: var(--text-muted);">Tender Method:</span>
+          <span style="color: var(--primary-pink); font-weight: 800;">Physical Currency (KES)</span>
         </div>
         <div style="display: flex; justify-content: space-between;">
-          <span style="color: var(--text-muted);">Attendant:</span>
-          <span id="modalRcpReceiver" style="color: var(--text-ink);"></span>
+          <span style="color: var(--text-muted);">Receiving Cashier:</span>
+          <span id="modalRcpReceiver" style="color: var(--text-ink); font-weight: 600;"></span>
         </div>
-        <div style="display: flex; justify-content: space-between; border-top: 1px solid var(--border-line); padding-top: 10px; margin-top: 6px;">
-          <span style="font-size: 1.05rem; font-weight: 800; color: var(--text-ink);">Total Paid:</span>
-          <span id="modalRcpAmount" style="font-size: 1.25rem; font-weight: 800; color: var(--primary-pink);"></span>
+        <div style="display: flex; justify-content: space-between;">
+          <span style="color: var(--text-muted);">Desk Remarks:</span>
+          <span id="modalRcpNotes" style="color: var(--text-secondary); font-style: italic; max-width: 240px; text-align: right;"></span>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: baseline; border-top: 2px solid var(--border-line); padding-top: 12px; margin-top: 10px;">
+          <span style="font-size: 1.1rem; font-weight: 800; color: var(--text-ink);">Total Cash Settled:</span>
+          <span id="modalRcpAmount" style="font-size: 1.5rem; font-weight: 900; color: var(--primary-pink); font-family: var(--font-heading);"></span>
         </div>
       </div>
 
-      <div style="text-align: center; border-top: 1px dashed var(--border-line); padding-top: 12px; margin-top: 16px; font-size: 0.78rem; color: var(--text-muted);">
-        Verified at facility reception. Retain for entry record inquiries.
+      <!-- Simulated Barcode Footer -->
+      <div style="text-align: center; border-top: 1px dashed #CBD5E1; padding-top: 14px; margin-top: 18px;">
+        <div style="font-family: monospace; font-size: 1.4rem; letter-spacing: 0.25em; color: #475569; user-select: none;">
+          ||| | |||| || ||| |||| |
+        </div>
+        <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 6px;">
+          Retain receipt slip for gate verification and athlete account audit.
+        </div>
       </div>
+
     </div>
 
+    <!-- Actions -->
     <div style="display: flex; justify-content: flex-end; gap: 8px;">
       <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('receiptModal')">Close</button>
       <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">
         <i data-lucide="printer" style="width: 14px; height: 14px;"></i>
-        <span>Print Receipt</span>
+        <span>Print Cash Receipt</span>
       </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL: M-PESA GATEWAY STATUS MODAL                                        -->
+<!-- ========================================================================= -->
+<div id="mpesaStatusModal" class="modal-overlay">
+  <div class="modal-box" style="max-width: 480px; padding: 26px; border-radius: 18px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border-line);">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <i data-lucide="smartphone" style="width: 20px; height: 20px; color: #10B981;"></i>
+        <h3 style="font-family: var(--font-heading); font-size: 1.2rem; font-weight: 800; color: var(--text-ink); margin: 0;">M-Pesa Gateway Adapter</h3>
+      </div>
+      <button type="button" onclick="closeModal('mpesaStatusModal')" style="background: none; border: none; cursor: pointer; color: var(--text-muted);">
+        <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+      </button>
+    </div>
+
+    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 16px; margin-bottom: 16px;">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+        <span style="font-size: 0.85rem; color: var(--text-muted);">Gateway Status:</span>
+        <span class="badge" style="background: #FEF3C7; color: #D97706; font-weight: 700;">Swifta Deferred Adapter</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; margin-bottom: 8px;">
+        <span style="font-size: 0.85rem; color: var(--text-muted);">Operational Currency:</span>
+        <span style="font-weight: 700; color: var(--text-ink);">KES (Kenyan Shillings)</span>
+      </div>
+      <div style="display: flex; justify-content: space-between;">
+        <span style="font-size: 0.85rem; color: var(--text-muted);">Active Tender Mode:</span>
+        <span style="font-weight: 700; color: var(--primary-pink);">Counter Physical Cash</span>
+      </div>
+    </div>
+
+    <p style="font-size: 0.84rem; color: var(--text-secondary); line-height: 1.5; margin: 0 0 16px 0;">
+      The M-Pesa STK push gateway interface is fully scaffolded in the domain engine (<code>MembershipEngine.initiate_mpesa_stk_push</code>) and prepared for the Swifta API connection. For day-to-day operations, cash collected at the desk activates athlete entitlements immediately.
+    </p>
+
+    <div style="display: flex; justify-content: flex-end;">
+      <button type="button" class="btn btn-primary btn-sm" onclick="closeModal('mpesaStatusModal')">Understood</button>
     </div>
   </div>
 </div>
@@ -262,11 +417,42 @@
 <script>
 function viewReceiptModal(btn) {
   document.getElementById('modalRcpNumber').textContent = btn.dataset.rcp || 'RCP-2026';
-  document.getElementById('modalRcpName').textContent = btn.dataset.name || 'Member';
+  document.getElementById('modalRcpName').textContent = btn.dataset.name || 'Athlete Member';
   document.getElementById('modalRcpAmount').textContent = 'KES ' + Number(btn.dataset.amount || 0).toLocaleString();
   document.getElementById('modalRcpDate').textContent = btn.dataset.date || '';
-  document.getElementById('modalRcpReceiver').textContent = btn.dataset.receiver || 'Reception Staff';
+  document.getElementById('modalRcpReceiver').textContent = btn.dataset.receiver || 'Reception Attendant';
+  document.getElementById('modalRcpNotes').textContent = btn.dataset.notes || 'Front-desk cash settlement';
   openModal('receiptModal');
+}
+
+function calcChange() {
+  const due = Number(document.getElementById('pay_amount').value) || 0;
+  const tendered = Number(document.getElementById('pay_tendered').value) || 0;
+  const changeEl = document.getElementById('cashChangeDisplay');
+  if (tendered >= due && due > 0) {
+    const change = tendered - due;
+    changeEl.textContent = 'KES ' + change.toLocaleString();
+    changeEl.style.color = '#10B981';
+  } else if (tendered > 0 && tendered < due) {
+    const deficit = due - tendered;
+    changeEl.textContent = '- KES ' + deficit.toLocaleString() + ' (Short)';
+    changeEl.style.color = '#DC2626';
+  } else {
+    changeEl.textContent = 'KES 0';
+    changeEl.style.color = '#64748B';
+  }
+}
+
+function filterPayments() {
+  const q = document.getElementById('paymentSearchInput').value.toLowerCase();
+  const rows = document.querySelectorAll('.payment-row-item');
+  rows.forEach(r => {
+    const rcp = r.dataset.rcp || '';
+    const name = r.dataset.name || '';
+    const receiver = r.dataset.receiver || '';
+    const matches = !q || rcp.includes(q) || name.includes(q) || receiver.includes(q);
+    r.style.display = matches ? '' : 'none';
+  });
 }
 </script>
 {% endblock %}

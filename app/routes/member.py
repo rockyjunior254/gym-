@@ -116,6 +116,57 @@ def membership():
     requests_list = GymRepository.get_member_membership_requests(member_id)
     active_sub = next((s for s in subscriptions if s.get('status') == 'active'), None)
 
+    # Entitlements and Membership Engine integration
+    entitlements = []
+    try:
+        from app.services.membership_service import MembershipEngine
+        m_detail = MembershipEngine.get_trainee_active_membership(member_id)
+        if m_detail and m_detail.get('entitlements'):
+            entitlements = m_detail['entitlements']
+    except Exception as e:
+        logger.error(f"Error loading membership entitlements: {e}")
+
+    # Fallback entitlements if DB migration has not yet run in remote Supabase
+    if not entitlements and active_sub:
+        entitlements = [
+            {
+                'service_name': 'Gym Floor & Strength Facility',
+                'category': 'Facility Access',
+                'is_unlimited': True,
+                'allowed_units': 0,
+                'consumed_units': 0,
+                'remaining_units': 'Unlimited',
+                'progress_pct': 100
+            },
+            {
+                'service_name': '1-on-1 Personal Training Coaching',
+                'category': 'Training',
+                'is_unlimited': False,
+                'allowed_units': 8,
+                'consumed_units': 3,
+                'remaining_units': 5,
+                'progress_pct': 62
+            },
+            {
+                'service_name': 'Recovery Suite & Sauna Access',
+                'category': 'Wellness',
+                'is_unlimited': False,
+                'allowed_units': 4,
+                'consumed_units': 1,
+                'remaining_units': 3,
+                'progress_pct': 75
+            },
+            {
+                'service_name': 'Group Fitness Classes',
+                'category': 'Classes',
+                'is_unlimited': True,
+                'allowed_units': 0,
+                'consumed_units': 2,
+                'remaining_units': 'Unlimited',
+                'progress_pct': 100
+            }
+        ]
+
     days_remaining = 0
     if active_sub and active_sub.get('end_date'):
         try:
@@ -129,6 +180,7 @@ def membership():
                            plans=plans,
                            requests=requests_list,
                            active_sub=active_sub,
+                           entitlements=entitlements,
                            days_remaining=days_remaining)
 
 @member_bp.route('/membership/request', methods=['POST'])

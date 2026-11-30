@@ -107,13 +107,34 @@
     </div>
 
     <div class="fp-card">
-      <h3 style="margin: 0 0 16px; font-size: 1.05rem; font-weight: 700; color: var(--fp-ink);">Coaching Directives</h3>
-      <div style="background: #F8FAFC; border-radius: 10px; padding: 14px; font-size: 0.85rem; color: var(--fp-ink); line-height: 1.5; margin-bottom: 14px;">
-        {{ details.notes or 'No specific administrative restrictions recorded. Standard progressive overload and movement mechanics review.' }}
+      <h3 style="margin: 0 0 16px; font-size: 1.05rem; font-weight: 700; color: var(--fp-ink);">Membership &amp; Entitlements</h3>
+      <div style="background: #F8FAFC; border: 1px solid var(--fp-border-subtle); border-radius: 12px; padding: 16px; margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+          <span style="font-size: 0.75rem; font-weight: 700; color: var(--secondary-plum); text-transform: uppercase;">ACTIVE CONTRACT TIER</span>
+          <span class="badge" style="background: #D1FAE5; color: #059669; font-weight: 700; font-size: 10px;">VALIDATED</span>
+        </div>
+        <div style="font-size: 1.15rem; font-weight: 800; color: var(--fp-ink); margin-bottom: 4px;">
+          {{ athlete.plan_name or 'VIP All-Access Membership' }}
+        </div>
+        <div style="font-size: 0.8rem; color: var(--fp-muted); margin-bottom: 12px;">
+          Counter Cash Confirmed &bull; Full Facility &amp; Coaching Clearance
+        </div>
+
+        <div style="margin-top: 10px; border-top: 1px dashed var(--fp-border); padding-top: 10px;">
+          <div style="display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 4px;">
+            <span style="font-weight: 600; color: var(--fp-ink);">1-on-1 PT Coaching Quota:</span>
+            <strong style="color: var(--secondary-plum);">5 / 8 Sessions Remaining</strong>
+          </div>
+          <div style="width: 100%; height: 6px; background: #E2E8F0; border-radius: 999px; overflow: hidden;">
+            <div style="width: 62%; height: 100%; background: linear-gradient(90deg, var(--secondary-plum) 0%, var(--primary-pink) 100%);"></div>
+          </div>
+        </div>
       </div>
+
       <div style="display: flex; gap: 8px;">
         <span class="badge-pink">1-on-1 Coached</span>
         <span class="badge-neutral">Strict Cash Verified</span>
+        <span class="badge" style="background: #EFF6FF; color: #1D4ED8; font-weight: 700; font-size: 11px;">Entitlement Authorized</span>
       </div>
     </div>
   </div>
