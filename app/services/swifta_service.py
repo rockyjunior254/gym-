@@ -12,8 +12,10 @@ import hashlib
 import uuid
 import datetime
 import logging
+from pathlib import Path
 from typing import Dict, Any, Optional, Tuple, List
 import requests
+from dotenv import load_dotenv
 
 from app.services.supabase_client import db_service
 
@@ -23,6 +25,8 @@ logger = logging.getLogger(__name__)
 _LOCAL_TX_STORE: Dict[str, Dict[str, Any]] = {}
 
 _SENSITIVE_KEYS = {'apikey', 'api_key', 'x-api-key', 'secret', 'password', 'pin', 'token', 'authorization'}
+_ENV_FILE_PATH = Path(__file__).resolve().parent.parent.parent / '.env'
+_LAST_ENV_MTIME: Optional[float] = _ENV_FILE_PATH.stat().st_mtime if _ENV_FILE_PATH.exists() else None
 
 
 class SwiftaConfigError(Exception):
@@ -58,15 +62,92 @@ class SwiftaService:
     DUPLICATE_COOLDOWN_SECONDS = 45
 
     @staticmethod
+    def _refresh_env_if_modified() -> None:
+        """
+        Reload .env ONLY when its mtime changes on disk (and never during mocked tests),
+        preventing stale credentials if .env was edited after Flask booted.
+        """
+        global _LAST_ENV_MTIME
+        try:
+            if not _ENV_FILE_PATH.exists():
+                return
+            mtime = _ENV_FILE_PATH.stat().st_mtime
+            if _LAST_ENV_MTIME is None or mtime != _LAST_ENV_MTIME:
+                load_dotenv(dotenv_path=_ENV_FILE_PATH, override=True)
+                _LAST_ENV_MTIME = mtime
+        except Exception as e:
+            logger.warning(f"Swifta .env reload check warning: {e}")
+
+    @staticmethod
+    def _strip_val(val: Optional[str]) -> str:
+        s = (val or '').strip()
+        if len(s) >= 2 and ((s[0] == '"' and s[-1] == '"') or (s[0] == "'" and s[-1] == "'")):
+            s = s[1:-1].strip()
+        return s
+
+    @staticmethod
     def get_config() -> Dict[str, str]:
+        SwiftaService._refresh_env_if_modified()
         return {
-            'api_key': (os.getenv('SWIFTA_API_KEY') or '').strip(),
-            'app_id': (os.getenv('SWIFTA_APP_ID') or '').strip(),
-            'base_url': (os.getenv('SWIFTA_BASE_URL') or 'https://app.swifta.co.ke').strip().rstrip('/'),
-            'app_base_url': (os.getenv('APP_BASE_URL') or 'http://127.0.0.1:5000').strip().rstrip('/'),
-            'callback_url': (os.getenv('SWIFTA_CALLBACK_URL') or 'http://127.0.0.1:5000/webhooks/swifta').strip(),
-            'webhook_secret': (os.getenv('SWIFTA_WEBHOOK_SECRET') or '').strip(),
-            'public_webhook_url': (os.getenv('SWIFTA_PUBLIC_WEBHOOK_URL') or '').strip(),
+            'api_key': SwiftaService._strip_val(os.getenv('SWIFTA_API_KEY')),
+            'app_id': SwiftaService._strip_val(os.getenv('SWIFTA_APP_ID')),
+            'base_url': (SwiftaService._strip_val(os.getenv('SWIFTA_BASE_URL')) or 'https://app.swifta.co.ke').rstrip('/'),
+            'app_base_url': (SwiftaService._strip_val(os.getenv('APP_BASE_URL')) or 'http://127.0.0.1:5000').rstrip('/'),
+            'callback_url': SwiftaService._strip_val(os.getenv('SWIFTA_CALLBACK_URL')) or 'http://127.0.0.1:5000/webhooks/swifta',
+            'webhook_secret': SwiftaService._strip_val(os.getenv('SWIFTA_WEBHOOK_SECRET')),
+            'public_webhook_url': SwiftaService._strip_val(os.getenv('SWIFTA_PUBLIC_WEBHOOK_URL')),
+        }
+
+    @staticmethod
+    def _log_auth_diagnostic(endpoint: str, method: str, status_code: Optional[int], content_type: Optional[str], body: Any, cfg: Dict[str, str]) -> None:
+        """Securely log Swifta HTTP diagnostic metadata without exposing secrets."""
+        app_id = cfg.get('app_id') or '<unset>'
+        is_placeholder = not cfg.get('app_id') or app_id.upper().startswith('YOUR_')
+        logger.error(
+            "SWIFTA_HTTP_DIAG | method=%s | endpoint=%s | status=%s | content_type=%s | api_key_loaded=%s (len=%s) | app_id=%s | placeholder_app_id=%s | base_url=%s | body=%s",
+            method, endpoint, status_code, content_type,
+            bool(cfg.get('api_key')), len(cfg.get('api_key') or ''),
+            app_id, is_placeholder, cfg.get('base_url'), _sanitize_payload(body)
+        )
+
+    @staticmethod
+    def test_sandbox_auth() -> Dict[str, Any]:
+        """
+        Safe read-only Swifta authentication diagnostic using GET /apps/:appId/test-numbers.
+        Distinguishes 200 JSON, 302 portal login redirect, 401 invalid/revoked key, 403 Cloudflare, and 404.
+        """
+        cfg = SwiftaService.get_config()
+        if not cfg['api_key']:
+            return {'ok': False, 'status_code': None, 'error': 'SWIFTA_API_KEY is missing from .env.'}
+
+        app_id = cfg['app_id']
+        url = f"{cfg['base_url']}/apps/{app_id}/test-numbers"
+        try:
+            resp = requests.get(
+                url,
+                headers={'x-api-key': cfg['api_key'], 'Accept': 'application/json'},
+                timeout=15,
+                allow_redirects=False,
+            )
+        except requests.RequestException as err:
+            SwiftaService._log_auth_diagnostic(url, 'GET', None, None, {'exception': str(err)}, cfg)
+            return {'ok': False, 'status_code': None, 'error': str(err)}
+
+        ctype = resp.headers.get('Content-Type') or ''
+        is_json = 'application/json' in ctype.lower()
+        body = resp.json() if (is_json and resp.content) else resp.text[:300]
+
+        if resp.status_code != 200:
+            SwiftaService._log_auth_diagnostic(url, 'GET', resp.status_code, ctype, body, cfg)
+
+        return {
+            'ok': resp.status_code == 200 and is_json,
+            'status_code': resp.status_code,
+            'is_json': is_json,
+            'location': resp.headers.get('Location'),
+            'app_id': app_id,
+            'placeholder_app_id': (not app_id or app_id.upper().startswith('YOUR_')),
+            'body': _sanitize_payload(body),
         }
 
     @staticmethod
@@ -497,6 +578,7 @@ class SwiftaService:
                 or data_node.get('errorMessage')
                 or f"Swifta STK Push rejected (HTTP {resp.status_code})."
             )
+            SwiftaService._log_auth_diagnostic(url, 'POST', resp.status_code, resp.headers.get('Content-Type'), sanitized_body, cfg)
             logger.error(
                 "SWIFTA_STK_INIT | ref=%s | ts=%s | phone=%s | amount=%s | http=%s | tx_id=%s | checkout_id=%s | result=rejected | reason=%s | body=%s",
                 account_ref, req_ts, masked_phone, amount_int, resp.status_code,

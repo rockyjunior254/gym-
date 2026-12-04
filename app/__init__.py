@@ -1,8 +1,10 @@
 import os
+from pathlib import Path
 from flask import Flask, session, g
 from dotenv import load_dotenv
 
-load_dotenv()
+_ENV_PATH = Path(__file__).resolve().parent.parent / '.env'
+load_dotenv(dotenv_path=_ENV_PATH, override=True)
 
 def create_app():
     app = Flask(__name__, template_folder='templates', static_folder='../static')

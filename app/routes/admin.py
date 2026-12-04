@@ -98,7 +98,7 @@ def members():
 
     search_query = request.args.get('q', '').strip().lower()
     status_filter = request.args.get('status', 'all')
-    all_members = GymRepository.get_all_members(include_archived=True)
+    all_members = GymRepository.get_all_members(include_archived=False)
 
     filtered_members = all_members
     if search_query:

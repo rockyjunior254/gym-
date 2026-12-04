@@ -812,9 +812,14 @@ class GymRepository:
             return []
         try:
             res = db_service.get_table('profiles').select('*, member_details(*)').eq('role', 'member').order('created_at', desc=True).execute()
+            rows = [
+                m for m in (res.data or [])
+                if not str(m.get('email') or '').endswith('@deleted.local')
+                and (m.get('full_name') or '') != 'Deleted User'
+            ]
             if not include_archived:
-                return [m for m in res.data if not m.get('is_archived', False)]
-            return res.data
+                return [m for m in rows if not m.get('is_archived', False)]
+            return rows
         except Exception as e:
             logger.error(f"Error fetching members: {e}")
             return []
@@ -885,38 +890,10 @@ class GymRepository:
 
     @staticmethod
     def delete_member(member_id: str):
-        """Permanently deletes an athlete member profile, dependencies, and authentication account."""
+        """Permanently deletes or safely anonymizes an athlete account while preserving append-only audit logs and financial history."""
         if not db_service.is_configured:
             return True
-        try:
-            # Delete dependent relations
-            for tbl in ['trainer_assignments', 'manual_attendance', 'member_subscriptions', 'member_progress_logs', 'workout_plans', 'member_details']:
-                try:
-                    col = 'member_id' if tbl != 'member_details' else 'id'
-                    db_service.get_table(tbl).delete().eq(col, member_id).execute()
-                except Exception as del_err:
-                    logger.warning(f"Cleanup {tbl} for member {member_id}: {del_err}")
-
-            # Preserve financial accounting history by disassociating member_id instead of deleting cash record
-            try:
-                db_service.get_table('cash_payments').update({'member_id': None}).eq('member_id', member_id).execute()
-            except Exception:
-                pass
-
-            # Delete profile from profiles table
-            db_service.get_table('profiles').delete().eq('id', member_id).execute()
-
-            # Attempt to remove from Supabase Auth admin
-            try:
-                if hasattr(db_service, 'client') and hasattr(db_service.client, 'auth') and hasattr(db_service.client.auth, 'admin'):
-                    db_service.client.auth.admin.delete_user(member_id)
-            except Exception as auth_del_err:
-                logger.warning(f"Auth admin user deletion notice: {auth_del_err}")
-
-            return True
-        except Exception as e:
-            logger.error(f"Error deleting member {member_id}: {e}")
-            raise e
+        return GymRepository.delete_user_account(member_id, permanent=True)
 
     # =========================================================================
     # 9. TRAINERS & ASSIGNMENTS
@@ -1786,6 +1763,12 @@ class GymRepository:
                             db_service.get_table('cash_payments').update({pay_col: None}).eq(pay_col, user_id).execute()
                         except Exception:
                             pass
+
+                # Preserve M-Pesa transaction history by disassociating member_id
+                try:
+                    db_service.get_table('mpesa_transactions').update({'member_id': None}).eq('member_id', user_id).execute()
+                except Exception:
+                    pass
 
                 # 2. Preserve attendance history
                 for att_tbl in ['attendance', 'manual_attendance']:
