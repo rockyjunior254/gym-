@@ -35,7 +35,7 @@
     {% if posts %}
       <div style="display: flex; flex-direction: column; gap: 16px;">
         {% for post in posts %}
-          <div style="background: #F8FAFC; border: 1px solid var(--fp-border-subtle); border-radius: 12px; padding: 16px;">
+          <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid var(--fp-border-subtle); border-radius: 12px; padding: 16px;">
             <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px;">
               <div style="width: 36px; height: 36px; border-radius: 50%; background: var(--fp-ink); color: var(--primary-pink); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem;">
                 {{ post.author.full_name[:2].upper() if post.author else 'ME' }}
@@ -67,7 +67,7 @@
     <div class="fp-card" style="margin-bottom: 20px;">
       <h3 style="margin: 0 0 10px; font-size: 1rem; font-weight: 700; color: var(--fp-ink);">Coaching Community Conduct</h3>
       <p style="font-size: 0.82rem; color: var(--fp-muted); line-height: 1.5; margin: 0 0 10px;">
-        As a Strakly Coach, your contributions uphold the training culture of the gym:
+        As a Don's Fitness Coach, your contributions uphold the training culture of the gym:
       </p>
       <ul style="padding-left: 16px; margin: 0; font-size: 0.8rem; color: var(--fp-muted); line-height: 1.6;">
         <li>Share evidence-based training advice and recovery cues.</li>

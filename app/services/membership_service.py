@@ -440,7 +440,7 @@ class MembershipEngine:
         else:
             # Create a pending payment record
             rcp_number = f"RCP-{datetime.date.today().strftime('%y%m%d')}-{uuid.uuid4().hex[:5].upper()}"
-            db_service.get_table('payments').insert({
+            db_service.get_table('billing_payments').insert({
                 'receipt_number': rcp_number,
                 'invoice_id': invoice['id'],
                 'member_id': member_id,
@@ -478,7 +478,7 @@ class MembershipEngine:
 
         # 1. Update or create payment record
         rcp = receipt_issued_number or f"CSH-{datetime.date.today().strftime('%y%m%d')}-{uuid.uuid4().hex[:5].upper()}"
-        pay_res = db_service.get_table('payments').insert({
+        pay_res = db_service.get_table('billing_payments').insert({
             'receipt_number': rcp,
             'invoice_id': invoice['id'],
             'member_id': invoice['member_id'],
@@ -780,30 +780,28 @@ class MembershipEngine:
             return []
 
     # =========================================================================
-    # 8. M-PESA SWIFTA ADAPTER BOUNDARY (Prepared, Clean, Not Faked)
+    # 8. M-PESA SWIFTA ADAPTER BOUNDARY
     # =========================================================================
     @staticmethod
     def is_mpesa_enabled() -> bool:
-        """Configuration flag guarding actual Swifta connection."""
-        import os
-        return os.getenv('MPESA_ENABLED', 'false').lower() in ('true', '1', 'yes')
+        """True when SWIFTA_API_KEY is configured in environment."""
+        from app.services.swifta_service import SwiftaService
+        return SwiftaService.is_configured()
 
     @staticmethod
-    def initiate_mpesa_stk_push(invoice_id: str, phone_number: str) -> Dict[str, Any]:
-        """
-        Prepared integration boundary for Swifta M-Pesa STK Push.
-        Returns explicit status indicating integration phase is ready.
-        """
-        if not MembershipEngine.is_mpesa_enabled():
-            return {
-                'success': False,
-                'status': 'disabled',
-                'message': 'M-Pesa online STK push is currently being configured with the payment provider (Swifta). Please select Cash to pay at reception.'
-            }
-        
-        # When MPESA_ENABLED is true in future phase, actual Swifta API adapter will execute here
-        return {
-            'success': False,
-            'status': 'unconfigured',
-            'message': 'Swifta credentials pending integration.'
-        }
+    def initiate_mpesa_stk_push(
+        invoice_id: str,
+        phone_number: str,
+        member_id: str = '',
+        reference_type: str = 'membership',
+        plan_id: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """Delegate STK Push initiation cleanly to centralized SwiftaService."""
+        from app.services.swifta_service import SwiftaService
+        return SwiftaService.initiate_stk_push(
+            member_id=member_id,
+            phone=phone_number,
+            reference_type=reference_type,
+            reference_id=invoice_id,
+            plan_id=plan_id,
+        )

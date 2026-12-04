@@ -28,7 +28,7 @@
                 {{ t.specialisations|join(' • ') if t.specialisations else 'Strength & Conditioning' }}
               </p>
               <p style="font-size: 0.86rem; color: var(--text-secondary); line-height: 1.45; margin: 0 0 1rem;">
-                {{ (t.bio or 'Dedicated athletic coach at Strakly Gym committed to member transformations.')[:110] }}...
+                {{ (t.bio or "Dedicated athletic coach at Don's Fitness committed to member transformations.")[:110] }}...
               </p>
               {% if t.certifications %}
                 <span class="badge badge-neutral" style="font-size: 0.72rem; display: inline-block;">

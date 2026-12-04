@@ -160,7 +160,7 @@ def login():
             # as documented in Part 1.3 & 19.5
             role_hint = request.form.get('role_hint', 'member')
             name_map = {
-                'admin': 'Strakly Administrator',
+                'admin': "Don's Fitness Administrator",
                 'trainer': 'Coach James Scott',
                 'member': 'Oliver Bennett'
             }

@@ -1,44 +1,44 @@
 /* ==========================================================================
-   STRAKLY ATHLETICS & GYM MANAGEMENT SYSTEM — CLIENT INTERACTION SCRIPT
-   Master Presentation: Lavender & Plum Design System, Collapsible Sidebars, Chart Color Engine
+   DONN'S FITNESS MANAGEMENT SYSTEM — CLIENT INTERACTION SCRIPT
+   IronGlass Dark Liquid Glass System, Collapsible Sidebars, Chart Color Engine
    ========================================================================== */
 
-// 1. Coordinated Chart Color Palettes (Official Lavender/Plum Specification)
+// 1. Coordinated Chart Color Palettes (IronGlass Volt Lime & Athletic Series)
 window.CHART_PALETTES = {
   lavender: {
     id: 'lavender',
-    name: 'Lavender',
-    colors: ['#9677CE', '#B8A2E5', '#D9CCF0', '#C2AFE8', '#E9DFF7'],
-    primary: '#9677CE',
-    bg: 'rgba(150, 119, 206, 0.14)'
+    name: 'IronGlass Lime',
+    colors: ['#A6F038', '#22C55E', '#38BDF8', '#A78BFA', '#F59E0B'],
+    primary: '#A6F038',
+    bg: 'rgba(166, 240, 56, 0.16)'
   },
   plum: {
     id: 'plum',
-    name: 'Plum',
-    colors: ['#56365F', '#684A78', '#86669A', '#A78BBA', '#C9B8D8'],
-    primary: '#684A78',
-    bg: 'rgba(104, 74, 120, 0.14)'
+    name: 'Emerald Pulse',
+    colors: ['#22C55E', '#A6F038', '#14B8A6', '#38BDF8', '#6EE7B7'],
+    primary: '#22C55E',
+    bg: 'rgba(34, 197, 94, 0.16)'
   },
   orchid: {
     id: 'orchid',
-    name: 'Orchid',
-    colors: ['#8D62BC', '#B18BD8', '#D0B3EA', '#A98ACF', '#6E4D95'],
-    primary: '#8D62BC',
-    bg: 'rgba(141, 98, 188, 0.14)'
+    name: 'Arctic Volt',
+    colors: ['#38BDF8', '#A6F038', '#818CF8', '#2DD4BF', '#E2E8F0'],
+    primary: '#38BDF8',
+    bg: 'rgba(56, 189, 248, 0.16)'
   },
   amethyst: {
     id: 'amethyst',
-    name: 'Amethyst',
-    colors: ['#7653B4', '#9876CF', '#B39BE2', '#D0BDEC', '#563B81'],
-    primary: '#7653B4',
-    bg: 'rgba(118, 83, 180, 0.14)'
+    name: 'Solar Amber',
+    colors: ['#F59E0B', '#A6F038', '#FB7185', '#38BDF8', '#FCD34D'],
+    primary: '#F59E0B',
+    bg: 'rgba(245, 158, 11, 0.16)'
   },
   soft_neutral: {
     id: 'soft_neutral',
-    name: 'Soft Neutral',
-    colors: ['#7F718D', '#A79BAF', '#C4B8CA', '#8D82A4', '#D9CEDF'],
-    primary: '#7F718D',
-    bg: 'rgba(127, 113, 141, 0.14)'
+    name: 'Monochrome Slate',
+    colors: ['#F4F6F5', '#A1ABA5', '#6C7771', '#A6F038', '#3F4A44'],
+    primary: '#F4F6F5',
+    bg: 'rgba(244, 246, 245, 0.12)'
   }
 };
 
@@ -156,29 +156,43 @@ function initCollapsibleSidebar() {
       backdrop.classList.remove('open');
     });
   }
+
+  // Auto-close mobile drawer immediately after selecting a navigation link
+  sidebar.querySelectorAll('a').forEach(link => {
+    link.addEventListener('click', () => {
+      if (window.innerWidth <= 1024) {
+        sidebar.classList.remove('mobile-open');
+        sidebar.classList.remove('open');
+        if (backdrop) {
+          backdrop.classList.remove('active');
+          backdrop.classList.remove('open');
+        }
+      }
+    });
+  });
 }
 
 // --------------------------------------------------------------------------
-// E. Chart Color Palette Engine (Requirement #8)
+// E. Chart Color Palette Engine (IronGlass Dark Athletic Theme)
 // --------------------------------------------------------------------------
 if (typeof Chart !== 'undefined') {
-  Chart.defaults.color = '#826B7A';
-  Chart.defaults.font.family = "'General Sans', 'Plus Jakarta Sans', sans-serif";
-  Chart.defaults.plugins.tooltip.backgroundColor = '#3D2938';
-  Chart.defaults.plugins.tooltip.titleColor = '#FFFFFF';
-  Chart.defaults.plugins.tooltip.bodyColor = '#FFFFFF';
-  Chart.defaults.plugins.tooltip.borderColor = '#F0DDE7';
+  Chart.defaults.color = '#A1ABA5';
+  Chart.defaults.font.family = "'Plus Jakarta Sans', system-ui, sans-serif";
+  Chart.defaults.plugins.tooltip.backgroundColor = '#0E1310';
+  Chart.defaults.plugins.tooltip.titleColor = '#F4F6F5';
+  Chart.defaults.plugins.tooltip.bodyColor = '#A1ABA5';
+  Chart.defaults.plugins.tooltip.borderColor = 'rgba(166, 240, 56, 0.35)';
   Chart.defaults.plugins.tooltip.borderWidth = 1;
   Chart.defaults.plugins.tooltip.padding = 10;
-  Chart.defaults.plugins.tooltip.cornerRadius = 8;
-  Chart.defaults.plugins.legend.labels.color = '#3D2938';
+  Chart.defaults.plugins.tooltip.cornerRadius = 10;
+  Chart.defaults.plugins.legend.labels.color = '#A1ABA5';
   Chart.defaults.plugins.legend.labels.font = {
-    family: "'General Sans', sans-serif",
+    family: "'Plus Jakarta Sans', sans-serif",
     size: 11.5,
     weight: '600'
   };
   Chart.defaults.scale.grid = Chart.defaults.scale.grid || {};
-  Chart.defaults.scale.grid.color = '#F9ECF3';
+  Chart.defaults.scale.grid.color = 'rgba(255, 255, 255, 0.06)';
 }
 
 /**
@@ -251,7 +265,7 @@ function applyPaletteToChart(chartId, paletteKey, animate) {
   chart.data.datasets.forEach((ds, i) => {
     if (chartType === 'doughnut' || chartType === 'pie') {
       ds.backgroundColor = palette.colors;
-      ds.borderColor = '#FFFFFF';
+      ds.borderColor = '#0E1310';
       ds.borderWidth = 2;
     } else if (chartType === 'bar') {
       if (Array.isArray(ds.data) && ds.data.length > 1 && !ds.label) {
@@ -265,7 +279,7 @@ function applyPaletteToChart(chartId, paletteKey, animate) {
       const color = palette.colors[i % palette.colors.length];
       ds.borderColor = color;
       ds.pointBackgroundColor = color;
-      ds.backgroundColor = palette.bg || 'rgba(231, 84, 156, 0.12)';
+      ds.backgroundColor = palette.bg || 'rgba(166, 240, 56, 0.14)';
     }
   });
 
@@ -363,16 +377,16 @@ function printReceipt(receiptId) {
   if (!printContent) return;
   
   const win = window.open('', '', 'height=700,width=800');
-  win.document.write('<html><head><title>Official Receipt - Strakly Athletics</title>');
+  win.document.write('<html><head><title>Official Receipt - Donn\'s Fitness</title>');
   win.document.write('<style>');
   win.document.write(`
-    body { font-family: 'General Sans', sans-serif; background: #fff; color: #3D2938; padding: 40px; margin: 0; }
-    .receipt-header { border-bottom: 2px solid #E7549C; padding-bottom: 20px; margin-bottom: 25px; text-align: center; }
-    .receipt-title { font-size: 24px; font-weight: 800; color: #E7549C; text-transform: uppercase; margin: 0; }
-    .receipt-sub { color: #826B7A; font-size: 13px; margin-top: 5px; }
-    .receipt-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #F0DDE7; }
-    .receipt-total { font-size: 20px; font-weight: bold; border-top: 2px solid #E7549C; margin-top: 20px; padding-top: 10px; color: #E7549C; }
-    .stamp-box { border: 2px dashed #E7549C; padding: 15px; margin-top: 30px; text-align: center; font-weight: bold; color: #E7549C; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #fff; color: #080A09; padding: 40px; margin: 0; }
+    .receipt-header { border-bottom: 2px solid #0E1310; padding-bottom: 20px; margin-bottom: 25px; text-align: center; }
+    .receipt-title { font-size: 24px; font-weight: 800; color: #0E1310; text-transform: uppercase; margin: 0; }
+    .receipt-sub { color: #475569; font-size: 13px; margin-top: 5px; }
+    .receipt-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #E2E8F0; }
+    .receipt-total { font-size: 20px; font-weight: bold; border-top: 2px solid #0E1310; margin-top: 20px; padding-top: 10px; color: #0E1310; }
+    .stamp-box { border: 2px dashed #16A34A; padding: 15px; margin-top: 30px; text-align: center; font-weight: bold; color: #16A34A; }
   `);
   win.document.write('</style></head><body>');
   win.document.write(printContent.innerHTML);

@@ -41,8 +41,9 @@ class AdminCrudTest(unittest.TestCase):
             with self.subTest(route=route):
                 resp = self.client.get(route)
                 self.assertEqual(resp.status_code, 200, f"Route {route} failed with {resp.status_code}")
-                # Verify Strakly branding is present
-                self.assertIn(b'Strakly', resp.data)
+                # Verify Don's Fitness branding and IronGlass styling are present
+                self.assertIn(b"DONN'S FITNESS", resp.data)
+                self.assertIn(b'ironglass.css', resp.data)
                 # Ensure no old Levy Kirinya branding
                 self.assertNotIn(b'Levy Kirinya', resp.data)
 

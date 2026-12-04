@@ -39,7 +39,7 @@
                 {% elif ev.type == 'pt' %}
                   background: rgba(218, 40, 28, 0.12); color: var(--color-danger);
                 {% else %}
-                  background: #E5E7EB; color: var(--fp-ink);
+                  background: rgba(255, 255, 255, 0.08); color: var(--fp-ink);
                 {% endif %}">
                 {% if ev.type == 'class' %}
                   <i data-lucide="calendar" style="width: 20px; height: 20px;"></i>
@@ -56,7 +56,7 @@
                   <span class="fp-brand-badge" style="
                     {% if ev.type == 'class' %}background: var(--primary-pink); color: var(--fp-ink);
                     {% elif ev.type == 'pt' %}background: var(--color-danger); color: #FFFFFF;
-                    {% else %}background: #E5E7EB; color: var(--fp-ink);{% endif %}">
+                    {% else %}background: rgba(255, 255, 255, 0.08); color: var(--fp-ink);{% endif %}">
                     {{ ev.badge }}
                   </span>
                 </div>

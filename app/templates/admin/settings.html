@@ -31,7 +31,7 @@
     <form method="POST" action="{{ url_for('admin.settings') }}">
       <div class="form-group">
         <label class="form-label" for="gym_name">Facility Brand Name <span style="color: var(--accent-rose);">*</span></label>
-        <input type="text" id="gym_name" name="gym_name" class="form-control" value="{{ settings.gym_name or 'Strakly Fitness Facility' }}" required>
+        <input type="text" id="gym_name" name="gym_name" class="form-control" value="{{ settings.gym_name or "Don's Fitness" }}" required>
       </div>
 
       <div class="form-group">
@@ -41,7 +41,7 @@
 
       <div class="form-group">
         <label class="form-label" for="address">Physical Facility Address <span style="color: var(--accent-rose);">*</span></label>
-        <input type="text" id="address" name="address" class="form-control" value="{{ settings.address or 'Strakly Athletic Facility, Wing B, Nairobi' }}" required>
+        <input type="text" id="address" name="address" class="form-control" value="{{ settings.address or "Don's Fitness Facility, Wing B, Nairobi" }}" required>
       </div>
 
       <div class="grid-2">
@@ -52,7 +52,7 @@
 
         <div class="form-group">
           <label class="form-label" for="email">Official Email Address <span style="color: var(--accent-rose);">*</span></label>
-          <input type="email" id="email" name="email" class="form-control" value="{{ settings.email or 'info@strakly.com' }}" required>
+          <input type="email" id="email" name="email" class="form-control" value="{{ settings.email or 'info@donnsfitness.com' }}" required>
         </div>
       </div>
 

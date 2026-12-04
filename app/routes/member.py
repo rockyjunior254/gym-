@@ -612,7 +612,7 @@ def gear_proof_pdf(reservation_id):
 
     try:
         pdf_bytes = generate_equipment_reservation_pdf(res)
-        filename = f"strakly_gear_voucher_{res.get('id', 'item')[:8]}.pdf"
+        filename = f"donns_fitness_gear_voucher_{res.get('id', 'item')[:8]}.pdf"
         return send_file(
             io.BytesIO(pdf_bytes),
             mimetype='application/pdf',
@@ -624,7 +624,7 @@ def gear_proof_pdf(reservation_id):
         return redirect(url_for('member.gear_proof', reservation_id=reservation_id))
 
 # =========================================================================
-# 12. STRAKLY MERCHANDISE STORE (STRICT CASH ON COLLECTION)
+# 12. DONN'S FITNESS MERCHANDISE STORE (STRICT CASH ON COLLECTION)
 # =========================================================================
 @member_bp.route('/store')
 def store():
@@ -692,7 +692,7 @@ def store_receipt_pdf(order_id):
     try:
         pdf_bytes = generate_pro_shop_receipt_pdf(order)
         order_num = order.get('order_number') or order.get('id', 'receipt')[:8]
-        filename = f"strakly_pro_shop_reservation_{order_num}.pdf"
+        filename = f"donns_fitness_pro_shop_reservation_{order_num}.pdf"
         return send_file(
             io.BytesIO(pdf_bytes),
             mimetype='application/pdf',
@@ -730,14 +730,23 @@ def inquire_service():
     return redirect(url_for('member.services'))
 
 # =========================================================================
-# 14. MY PAYMENTS & RECEIPTS (STRICT CASH PAYMENTS)
+# 14. MY PAYMENTS & RECEIPTS (CASH & M-PESA)
 # =========================================================================
 @member_bp.route('/payments')
 def payments():
+    from app.services.swifta_service import SwiftaService
     member_id = session.get('user', {}).get('id')
     payments_list = GymRepository.get_member_cash_payments(member_id)
-    total_paid = sum(float(p.get('amount', 0)) for p in payments_list)
-    return render_template('member/payments.html', payments=payments_list, total_paid=total_paid)
+    total_cash = sum(float(p.get('amount', 0)) for p in payments_list if p.get('status') in ('confirmed', 'completed', None))
+    mpesa_list = SwiftaService.get_member_transactions(member_id)
+    mpesa_paid_total = sum(float(m.get('amount', 0)) for m in mpesa_list if m.get('status') == 'successful')
+    total_paid = total_cash + mpesa_paid_total
+    return render_template('member/payments.html',
+                           payments=payments_list,
+                           mpesa_transactions=mpesa_list,
+                           total_cash=total_cash,
+                           mpesa_paid_total=mpesa_paid_total,
+                           total_paid=total_paid)
 
 # =========================================================================
 # 15. ATTENDANCE HISTORY (STRICT MANUAL FRONT DESK CHECK-INS)

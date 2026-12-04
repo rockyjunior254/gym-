@@ -22,7 +22,7 @@
     <!-- Quick Action Launchpad -->
     <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
       <!-- Date Range Filter Toolbar -->
-      <div style="display: flex; background: #FFFFFF; border: 1px solid var(--border-line); border-radius: var(--radius-btn); padding: 3px; gap: 2px;">
+      <div style="display: flex; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-line); border-radius: var(--radius-btn); padding: 3px; gap: 2px;">
         <a href="{{ url_for('admin.dashboard', range='today') }}" class="btn btn-sm {% if range_param == 'today' %}btn-primary{% else %}btn-outline{% endif %}" style="padding: 4px 10px; font-size: 0.78rem; border: none;">Today</a>
         <a href="{{ url_for('admin.dashboard', range='7d') }}" class="btn btn-sm {% if range_param == '7d' %}btn-primary{% else %}btn-outline{% endif %}" style="padding: 4px 10px; font-size: 0.78rem; border: none;">7D</a>
         <a href="{{ url_for('admin.dashboard', range='30d') }}" class="btn btn-sm {% if range_param == '30d' %}btn-primary{% else %}btn-outline{% endif %}" style="padding: 4px 10px; font-size: 0.78rem; border: none;">30D</a>
@@ -148,7 +148,7 @@
 
   <!-- Operational Alert Banner (if pending subscriptions exist) -->
   {% if pending_subscriptions %}
-    <div class="card" style="border-left: 4px solid var(--color-warning); background: #FFFDF7; padding: 16px 20px;">
+    <div class="card" style="border-left: 4px solid var(--color-warning); background: rgba(245, 158, 11, 0.10); padding: 16px 20px;">
       <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div style="display: flex; align-items: center; gap: 12px;">
           <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--color-warning-tint); color: var(--color-warning-text); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
@@ -369,13 +369,13 @@ document.addEventListener('DOMContentLoaded', function() {
         datasets: [{
           label: 'Cash Collections (KES)',
           data: revValues,
-          borderColor: '#E7549C',
-          backgroundColor: 'rgba(231, 84, 156, 0.12)',
+          borderColor: '#A6F038',
+          backgroundColor: 'rgba(166, 240, 56, 0.14)',
           borderWidth: 2.5,
           fill: true,
           tension: 0.38,
-          pointBackgroundColor: '#E7549C',
-          pointBorderColor: '#FFFFFF',
+          pointBackgroundColor: '#A6F038',
+          pointBorderColor: '#0E1310',
           pointBorderWidth: 2,
           pointRadius: 4,
           pointHoverRadius: 6
@@ -393,8 +393,8 @@ document.addEventListener('DOMContentLoaded', function() {
           }
         },
         scales: {
-          x: { grid: { color: '#F9ECF3' }, ticks: { color: '#826B7A', font: { family: "'General Sans', sans-serif", size: 11.5 } } },
-          y: { grid: { color: '#F9ECF3' }, ticks: { color: '#826B7A', font: { family: "'General Sans', sans-serif", size: 11.5 } }, beginAtZero: true }
+          x: { grid: { color: 'rgba(255, 255, 255, 0.06)' }, ticks: { color: '#A1ABA5', font: { family: "'Plus Jakarta Sans', sans-serif", size: 11.5 } } },
+          y: { grid: { color: 'rgba(255, 255, 255, 0.06)' }, ticks: { color: '#A1ABA5', font: { family: "'Plus Jakarta Sans', sans-serif", size: 11.5 } }, beginAtZero: true }
         }
       }
     });
@@ -411,16 +411,16 @@ document.addEventListener('DOMContentLoaded', function() {
         labels: ['Active', 'Pending Cash', 'Expired'],
         datasets: [{
           data: [statusData.active || 0, statusData.pending || 0, statusData.expired || 0],
-          backgroundColor: ['#E7549C', '#C58A38', '#A78BDA'],
+          backgroundColor: ['#A6F038', '#F59E0B', '#38BDF8'],
           borderWidth: 2,
-          borderColor: '#FFFFFF'
+          borderColor: '#0E1310'
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'bottom', labels: { color: '#3D2938', font: { family: "'General Sans', sans-serif", size: 12 }, padding: 14 } }
+          legend: { position: 'bottom', labels: { color: '#F4F6F5', font: { family: "'Plus Jakarta Sans', sans-serif", size: 12 }, padding: 14 } }
         },
         cutout: '70%'
       }
@@ -441,7 +441,7 @@ document.addEventListener('DOMContentLoaded', function() {
         datasets: [{
           label: 'Daily Check-ins',
           data: attValues,
-          backgroundColor: '#B58AE8',
+          backgroundColor: '#38BDF8',
           borderRadius: 6
         }]
       },
@@ -450,8 +450,8 @@ document.addEventListener('DOMContentLoaded', function() {
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          x: { grid: { display: false }, ticks: { color: '#826B7A', font: { family: "'General Sans', sans-serif", size: 11.5 } } },
-          y: { grid: { color: '#F9ECF3' }, ticks: { color: '#826B7A', stepSize: 1, font: { family: "'General Sans', sans-serif", size: 11.5 } }, beginAtZero: true }
+          x: { grid: { display: false }, ticks: { color: '#A1ABA5', font: { family: "'Plus Jakarta Sans', sans-serif", size: 11.5 } } },
+          y: { grid: { color: 'rgba(255, 255, 255, 0.06)' }, ticks: { color: '#A1ABA5', stepSize: 1, font: { family: "'Plus Jakarta Sans', sans-serif", size: 11.5 } }, beginAtZero: true }
         }
       }
     });
@@ -471,7 +471,7 @@ document.addEventListener('DOMContentLoaded', function() {
         datasets: [{
           label: 'Active Subscriptions',
           data: planValues,
-          backgroundColor: '#E7549C',
+          backgroundColor: '#A6F038',
           borderRadius: 6
         }]
       },
@@ -481,8 +481,8 @@ document.addEventListener('DOMContentLoaded', function() {
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          x: { grid: { color: '#F9ECF3' }, ticks: { color: '#826B7A', stepSize: 1, font: { family: "'General Sans', sans-serif", size: 11.5 } }, beginAtZero: true },
-          y: { grid: { display: false }, ticks: { color: '#3D2938', font: { family: "'General Sans', sans-serif", size: 11.5 } } }
+          x: { grid: { color: 'rgba(255, 255, 255, 0.06)' }, ticks: { color: '#A1ABA5', stepSize: 1, font: { family: "'Plus Jakarta Sans', sans-serif", size: 11.5 } }, beginAtZero: true },
+          y: { grid: { display: false }, ticks: { color: '#F4F6F5', font: { family: "'Plus Jakarta Sans', sans-serif", size: 11.5 } } }
         }
       }
     });

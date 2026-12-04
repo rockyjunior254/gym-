@@ -140,7 +140,7 @@
   </div>
 
   <!-- Bottom Row: Assigned Athletes with Visual Avatars & Today's Schedule -->
-  <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start;">
+  <div class="ig-split-trainer">
     <!-- Today's Sessions -->
     <div class="card" style="padding: 22px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
@@ -234,7 +234,7 @@ document.addEventListener('DOMContentLoaded', () => {
         datasets: [{
           label: 'Completed Sessions',
           data: [2, 4, 3, 5, 4, 6, 1],
-          backgroundColor: '#684A78',
+          backgroundColor: '#A6F038',
           borderRadius: 6
         }]
       },
@@ -243,8 +243,8 @@ document.addEventListener('DOMContentLoaded', () => {
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
         scales: {
-          x: { grid: { display: false }, ticks: { color: '#776B82', font: { family: "'General Sans', sans-serif", size: 11 } } },
-          y: { grid: { color: 'rgba(232, 224, 239, 0.4)' }, ticks: { color: '#776B82', stepSize: 1, font: { family: "'General Sans', sans-serif", size: 11 } }, beginAtZero: true }
+          x: { grid: { display: false }, ticks: { color: '#A1ABA5', font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 } } },
+          y: { grid: { color: 'rgba(255, 255, 255, 0.06)' }, ticks: { color: '#A1ABA5', stepSize: 1, font: { family: "'Plus Jakarta Sans', sans-serif", size: 11 } }, beginAtZero: true }
         }
       }
     });
@@ -260,16 +260,16 @@ document.addEventListener('DOMContentLoaded', () => {
         labels: ['Completed Sessions', 'Pending Review', 'Missed/Cancelled'],
         datasets: [{
           data: [{{ kpis.completed_sessions or 8 }}, {{ kpis.pending_reviews or 2 }}, 1],
-          backgroundColor: ['#684A78', '#9677CE', '#EDE5FA'],
+          backgroundColor: ['#A6F038', '#22C55E', 'rgba(255,255,255,0.14)'],
           borderWidth: 2,
-          borderColor: '#FFFFFF'
+          borderColor: '#0E1310'
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'bottom', labels: { color: '#342B3D', font: { family: "'General Sans', sans-serif", size: 11.5 }, padding: 12 } }
+          legend: { position: 'bottom', labels: { color: '#F4F6F5', font: { family: "'Plus Jakarta Sans', sans-serif", size: 11.5 }, padding: 12 } }
         },
         cutout: '70%'
       }

@@ -36,7 +36,7 @@
   {% if assessments %}
     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px;">
       {% for ass in assessments %}
-        <div style="background: #F8FAFC; border: 1px solid var(--fp-border-subtle); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
+        <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid var(--fp-border-subtle); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
           <div>
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
               <div>
@@ -46,7 +46,7 @@
               <span class="badge-neutral">Review: {{ ass.next_review_date or 'Next Phase' }}</span>
             </div>
 
-            <div style="background: #FFFFFF; border-radius: 8px; padding: 10px; margin-bottom: 10px; font-size: 0.82rem;">
+            <div style="background: rgba(255, 255, 255, 0.04); border-radius: 8px; padding: 10px; margin-bottom: 10px; font-size: 0.82rem;">
               <div style="margin-bottom: 4px;"><strong>Objectives:</strong> {{ ass.fitness_objectives or 'Standard athletic development' }}</div>
               {% if ass.strength_observations %}
                 <div style="color: var(--fp-muted);"><strong>Strength:</strong> {{ ass.strength_observations }}</div>

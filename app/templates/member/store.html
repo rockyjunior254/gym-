@@ -1,13 +1,13 @@
 {% extends 'member/layout.html' %}
 
-{% block page_title %}Strakly Pro Shop{% endblock %}
+{% block page_title %}Don's Fitness Pro Shop{% endblock %}
 {% block page_subtitle %}Official gym merchandise, competition lifting accessories, and training gear{% endblock %}
 
 {% block member_content %}
 <div style="display: flex; flex-direction: column; gap: 24px;">
 
   <!-- Workflow Banner: RESERVE -> PAY AT FACILITY -> COLLECT -->
-  <div class="card" style="background: linear-gradient(135deg, var(--primary-plum-dark) 0%, var(--primary-plum) 100%); color: #FFFFFF; padding: 24px 28px; border-radius: 16px;">
+  <div class="card" style="background: linear-gradient(135deg, #0E1310 0%, #141C16 65%, rgba(166, 240, 56, 0.14) 100%) !important; border: 1px solid rgba(166, 240, 56, 0.28) !important; color: var(--ig-text-primary); padding: 24px 28px; border-radius: 16px;">
     <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;">
       <div style="display: flex; align-items: center; gap: 18px;">
         <div style="width: 52px; height: 52px; border-radius: 14px; background: rgba(255, 255, 255, 0.15); color: #FFFFFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
@@ -41,7 +41,7 @@
     {% if products %}
       <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 22px;">
         {% for prod in products %}
-          <div class="card" style="border-radius: 14px; border: 1px solid var(--border-line); overflow: hidden; background: #FFFFFF; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s ease, box-shadow 0.2s ease;">
+          <div class="card" style="border-radius: 14px; border: 1px solid var(--border-line); overflow: hidden; background: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s ease, box-shadow 0.2s ease;">
             <div>
               <div style="height: 190px; overflow: hidden; background: var(--bg-pearl); position: relative;">
                 {% if prod.image_url %}
@@ -157,11 +157,17 @@
                 </td>
                 <td style="text-align: right;">
                   <div style="display: flex; gap: 6px; justify-content: flex-end; align-items: center;">
+                    {% if ord.effective_payment_status != 'paid' and not ord.is_expired and ord.effective_status not in ('expired', 'cancelled') %}
+                      <button type="button" class="btn btn-primary btn-sm" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 700;"
+                              onclick="openMpesaCheckoutModal({ reference_type: 'store_order', reference_id: '{{ ord.id }}', title: 'Pro Shop #{{ ord.order_number }}', amount: {{ ord.total_amount or ord.total_price or 0 }} })">
+                        Pay M-Pesa
+                      </button>
+                    {% endif %}
                     <a href="{{ url_for('member.store_receipt', order_id=ord.id) }}" class="btn btn-secondary btn-sm" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 600;">
                       <i data-lucide="eye" style="width: 13px; height: 13px;"></i>
                       <span>Receipt</span>
                     </a>
-                    <a href="{{ url_for('member.store_receipt_pdf', order_id=ord.id) }}" class="btn btn-primary btn-sm" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 600;" title="Download PDF Receipt">
+                    <a href="{{ url_for('member.store_receipt_pdf', order_id=ord.id) }}" class="btn btn-outline btn-sm" style="padding: 4px 10px; font-size: 0.75rem; font-weight: 600;" title="Download PDF Receipt">
                       <i data-lucide="download" style="width: 13px; height: 13px;"></i>
                       <span>PDF</span>
                     </a>
@@ -219,7 +225,7 @@
           <textarea id="order_notes" name="pickup_notes" class="form-control" rows="2" placeholder="e.g. Collecting at evening training session..."></textarea>
         </div>
 
-        <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 10px 12px; font-size: 0.78rem; color: #92400E; line-height: 1.45;">
+        <div style="background: rgba(245, 158, 11, 0.12); border: 1px solid #FDE68A; border-radius: 8px; padding: 10px 12px; font-size: 0.78rem; color: #FCD34D; line-height: 1.45;">
           <strong>Notice:</strong> Your reservation will be valid for <strong>{{ expiry_hours }} hours</strong>. You will receive an official reservation voucher to present at the reception desk.
         </div>
       </div>

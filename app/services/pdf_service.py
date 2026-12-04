@@ -104,10 +104,10 @@ def generate_pro_shop_receipt_pdf(order: dict, member: dict = None, gym_settings
     PAYMENT STATUS: UNPAID — PAY AT FACILITY UPON COLLECTION.
     """
     pdf = StraklyPDFGenerator()
-    gym_name = (gym_settings or {}).get('gym_name', 'STRAKLY GYM & FITNESS')
+    gym_name = (gym_settings or {}).get('gym_name', "DONN'S FITNESS")
     tagline = (gym_settings or {}).get('tagline', 'ELITE ATHLETIC PERFORMANCE & RECOVERY')
     phone = (gym_settings or {}).get('phone', '+254 700 000 000')
-    email = (gym_settings or {}).get('email', 'frontdesk@strakly.com')
+    email = (gym_settings or {}).get('email', 'frontdesk@donnsfitness.com')
 
     # Colors
     c_plum = (0.290, 0.055, 0.306)      # Primary Plum
@@ -180,7 +180,7 @@ def generate_pro_shop_receipt_pdf(order: dict, member: dict = None, gym_settings
     if not prod_name and 'product' in order and isinstance(order['product'], dict):
         prod_name = order['product'].get('name')
     if not prod_name:
-        prod_name = 'Strakly Pro Gear / Merchandise'
+        prod_name = "Don's Fitness Pro Gear / Merchandise"
 
     size = order.get('selected_size') or 'Standard'
     qty = int(order.get('quantity') or 1)
@@ -189,7 +189,7 @@ def generate_pro_shop_receipt_pdf(order: dict, member: dict = None, gym_settings
 
     pdf.rect(45, 505, 505, 50, fill=c_white, stroke=(0.90, 0.88, 0.92), line_width=0.8)
     pdf.text(prod_name[:38], 55, 532, font='/F2', size=10, color=c_ink)
-    pdf.text("Official Strakly Gym Merchandise", 55, 518, font='/F1', size=8, color=c_muted)
+    pdf.text("Official Don's Fitness Merchandise", 55, 518, font='/F1', size=8, color=c_muted)
     pdf.text(str(size), 270, 530, font='/F1', size=9.5, color=c_ink)
     pdf.text(str(qty), 370, 530, font='/F1', size=9.5, color=c_ink)
     pdf.text(f"KES {unit_price:,.2f}", 415, 530, font='/F1', size=9.5, color=c_ink)
@@ -225,9 +225,9 @@ def generate_pro_shop_receipt_pdf(order: dict, member: dict = None, gym_settings
 
     # 7. Security Hash & Footer
     pdf.line(45, 265, 550, 265, stroke=(0.88, 0.84, 0.90), line_width=0.8)
-    pdf.text("STRAKLY ATHLETIC FACILITY  *  OFFICIAL PRO SHOP RESERVATION VOUCHER", 45, 250, font='/F2', size=7.5, color=c_muted)
+    pdf.text("DONN'S FITNESS FACILITY  *  OFFICIAL PRO SHOP RESERVATION VOUCHER", 45, 250, font='/F2', size=7.5, color=c_muted)
     pdf.text("Verification Code: STK-AUTH-" + str(order.get('id', ''))[:8].upper() + "-" + datetime.datetime.now().strftime('%d%m%Y'), 45, 240, font='/F1', size=7, color=c_muted)
-    pdf.text("Generated via Strakly Gym Cloud Management Platform", 365, 240, font='/F1', size=7, color=c_muted)
+    pdf.text("Generated via Don's Fitness Cloud Management Platform", 365, 240, font='/F1', size=7, color=c_muted)
 
     return pdf.to_bytes()
 
@@ -240,7 +240,7 @@ def generate_equipment_reservation_pdf(reservation: dict, member: dict = None, e
     - Approval Workflow status (Pending, Approved, Issued, Returned).
     """
     pdf = StraklyPDFGenerator()
-    gym_name = (gym_settings or {}).get('gym_name', 'STRAKLY GYM & FITNESS')
+    gym_name = (gym_settings or {}).get('gym_name', "DONN'S FITNESS")
     tagline = (gym_settings or {}).get('tagline', 'GEAR & MOBILITY ASSET BORROWING SERVICE')
     phone = (gym_settings or {}).get('phone', '+254 700 000 000')
 
@@ -300,7 +300,7 @@ def generate_equipment_reservation_pdf(reservation: dict, member: dict = None, e
     # Athlete info card & Gear summary card
     pdf.rect(45, 595, 245, 72, fill=c_pearl, stroke=(0.90, 0.88, 0.92), line_width=0.8)
     pdf.text("BORROWER / ATHLETE DETAILS", 55, 652, font='/F2', size=8.5, color=c_plum)
-    m_name = (member or {}).get('full_name') or reservation.get('member_name_snapshot') or 'Strakly Athlete'
+    m_name = (member or {}).get('full_name') or reservation.get('member_name_snapshot') or "Don's Fitness Athlete"
     m_email = (member or {}).get('email') or reservation.get('member_email_snapshot') or 'N/A'
     pdf.text(f"Name: {m_name}", 55, 636, font='/F2', size=9.5, color=c_ink)
     pdf.text(f"Email: {m_email}", 55, 622, font='/F1', size=8.5, color=c_muted)
@@ -325,7 +325,7 @@ def generate_equipment_reservation_pdf(reservation: dict, member: dict = None, e
 
     pdf.rect(45, 505, 505, 50, fill=c_white, stroke=(0.90, 0.88, 0.92), line_width=0.8)
     pdf.text(eq_name[:38], 55, 532, font='/F2', size=10.5, color=c_ink)
-    pdf.text("Strakly Facility Controlled Asset", 55, 518, font='/F1', size=8, color=c_muted)
+    pdf.text("Don's Fitness Controlled Asset", 55, 518, font='/F1', size=8, color=c_muted)
     pdf.text(eq_cat, 280, 530, font='/F1', size=9.5, color=c_ink)
     pdf.text(eq_cond.capitalize(), 390, 530, font='/F1', size=9.5, color=c_ink)
     pdf.text("72 Hours", 480, 530, font='/F2', size=10, color=c_plum)
@@ -344,7 +344,7 @@ def generate_equipment_reservation_pdf(reservation: dict, member: dict = None, e
 
     # Footer
     pdf.line(45, 310, 550, 310, stroke=(0.88, 0.84, 0.90), line_width=0.8)
-    pdf.text("STRAKLY FACILITY GEAR ASSET CONTROL  *  OFFICIAL BORROWING PROOF", 45, 295, font='/F2', size=7.5, color=c_muted)
-    pdf.text(f"Slip Verification: STK-GEAR-{ref_num}  |  Issued under Strakly Asset Governance Policy", 45, 283, font='/F1', size=7, color=c_muted)
+    pdf.text("DONN'S FITNESS GEAR ASSET CONTROL  *  OFFICIAL BORROWING PROOF", 45, 295, font='/F2', size=7.5, color=c_muted)
+    pdf.text(f"Slip Verification: STK-GEAR-{ref_num}  |  Issued under Don's Fitness Asset Governance Policy", 45, 283, font='/F1', size=7, color=c_muted)
 
     return pdf.to_bytes()

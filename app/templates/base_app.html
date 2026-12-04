@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}{{ gym_settings.gym_name }}{% endblock %} | Portal</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/ironglass.css') }}">
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/placeholders/gym-logo.svg') }}">
   <!-- Lucide Icons via CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -29,6 +30,8 @@
 
   <!-- Authenticated Viewport Grid Shell (STRICTLY NO FOOTER) -->
   {% block app_shell %}{% endblock %}
+
+  {% include 'components/mpesa_checkout_modal.html' %}
 
   <script src="{{ url_for('static', filename='js/main.js') }}"></script>
   <script>

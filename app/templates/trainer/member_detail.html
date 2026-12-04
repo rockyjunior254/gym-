@@ -61,11 +61,11 @@
   }
   .tab-btn:hover {
     color: var(--fp-ink);
-    background: #F1F5F9;
+    background: rgba(255, 255, 255, 0.05);
   }
   .tab-btn.active {
     color: var(--fp-ink);
-    background: #FFFFFF;
+    background: rgba(255, 255, 255, 0.04);
     box-shadow: 0 1px 3px rgba(0,0,0,0.06);
     border: 1px solid var(--fp-border);
   }
@@ -79,7 +79,7 @@
 
 <!-- TAB 1: OVERVIEW -->
 <div id="tab-overview" class="tab-pane active">
-  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+  <div class="ig-split-1-1">
     <div class="fp-card">
       <h3 style="margin: 0 0 16px; font-size: 1.05rem; font-weight: 700; color: var(--fp-ink);">Athlete Profile</h3>
       <div style="display: flex; flex-direction: column; gap: 10px; font-size: 0.88rem;">
@@ -108,10 +108,10 @@
 
     <div class="fp-card">
       <h3 style="margin: 0 0 16px; font-size: 1.05rem; font-weight: 700; color: var(--fp-ink);">Membership &amp; Entitlements</h3>
-      <div style="background: #F8FAFC; border: 1px solid var(--fp-border-subtle); border-radius: 12px; padding: 16px; margin-bottom: 14px;">
+      <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid var(--fp-border-subtle); border-radius: 12px; padding: 16px; margin-bottom: 14px;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
           <span style="font-size: 0.75rem; font-weight: 700; color: var(--secondary-plum); text-transform: uppercase;">ACTIVE CONTRACT TIER</span>
-          <span class="badge" style="background: #D1FAE5; color: #059669; font-weight: 700; font-size: 10px;">VALIDATED</span>
+          <span class="badge" style="background: rgba(34, 197, 94, 0.14); color: #4ADE80; font-weight: 700; font-size: 10px;">VALIDATED</span>
         </div>
         <div style="font-size: 1.15rem; font-weight: 800; color: var(--fp-ink); margin-bottom: 4px;">
           {{ athlete.plan_name or 'VIP All-Access Membership' }}
@@ -134,7 +134,7 @@
       <div style="display: flex; gap: 8px;">
         <span class="badge-pink">1-on-1 Coached</span>
         <span class="badge-neutral">Strict Cash Verified</span>
-        <span class="badge" style="background: #EFF6FF; color: #1D4ED8; font-weight: 700; font-size: 11px;">Entitlement Authorized</span>
+        <span class="badge" style="background: rgba(56, 189, 248, 0.12); color: #7DD3FC; font-weight: 700; font-size: 11px;">Entitlement Authorized</span>
       </div>
     </div>
   </div>
@@ -151,7 +151,7 @@
     {% if plans %}
       <div style="display: flex; flex-direction: column; gap: 12px;">
         {% for p in plans %}
-          <div style="background: #F8FAFC; border: 1px solid var(--fp-border-subtle); border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center;">
+          <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid var(--fp-border-subtle); border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center;">
             <div>
               <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
                 <strong style="font-size: 0.95rem; color: var(--fp-ink);">{{ p.title }}</strong>
@@ -219,7 +219,7 @@
     {% if sessions %}
       <div style="display: flex; flex-direction: column; gap: 10px;">
         {% for s in sessions %}
-          <div style="background: #F8FAFC; border: 1px solid var(--fp-border-subtle); border-radius: 10px; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
+          <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid var(--fp-border-subtle); border-radius: 10px; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
             <div>
               <strong style="font-size: 0.9rem; color: var(--fp-ink);">{{ s.session_date }} at {{ s.start_time[:5] }}</strong>
               <div style="font-size: 0.8rem; color: var(--fp-muted);">Focus: {{ s.focus_area or 'General Fitness' }}</div>
@@ -245,7 +245,7 @@
     {% if assessments %}
       <div style="display: flex; flex-direction: column; gap: 12px;">
         {% for ass in assessments %}
-          <div style="background: #F8FAFC; border: 1px solid var(--fp-border-subtle); border-radius: 10px; padding: 14px;">
+          <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid var(--fp-border-subtle); border-radius: 10px; padding: 14px;">
             <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
               <strong style="color: var(--fp-ink); font-size: 0.92rem;">Evaluation: {{ ass.assessment_date }}</strong>
               <span class="badge-neutral">Next Review: {{ ass.next_review_date or 'TBD' }}</span>
@@ -268,14 +268,14 @@
     {% if checkins %}
       <div style="display: flex; flex-direction: column; gap: 12px;">
         {% for ch in checkins %}
-          <div style="background: #F8FAFC; border: 1px solid var(--fp-border-subtle); border-radius: 10px; padding: 14px;">
+          <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid var(--fp-border-subtle); border-radius: 10px; padding: 14px;">
             <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
               <strong style="color: var(--fp-ink); font-size: 0.9rem;">Date: {{ ch.checkin_date }}</strong>
               <span class="{% if ch.status == 'pending' %}badge-danger{% else %}badge-pink{% endif %}">{{ ch.status|upper }}</span>
             </div>
             <p style="margin: 0 0 6px; font-size: 0.84rem; color: var(--fp-muted);">Athlete Notes: {{ ch.athlete_notes or 'Weekly check-in submitted.' }}</p>
             {% if ch.trainer_feedback %}
-              <div style="background: #FFFFFF; border-left: 3px solid var(--secondary-plum); padding: 8px 12px; font-size: 0.82rem; color: var(--fp-ink);">
+              <div style="background: rgba(255, 255, 255, 0.04); border-left: 3px solid var(--secondary-plum); padding: 8px 12px; font-size: 0.82rem; color: var(--fp-ink);">
                 <strong>Coach Feedback:</strong> {{ ch.trainer_feedback }}
               </div>
             {% endif %}

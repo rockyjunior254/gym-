@@ -19,12 +19,14 @@ def create_app():
     from app.routes.trainer import trainer_bp
     from app.routes.member import member_bp
     from app.routes.community import community_bp
+    from app.routes.payments import payments_bp
 
     app.register_blueprint(public_bp)
     app.register_blueprint(admin_bp, url_prefix='/admin')
     app.register_blueprint(trainer_bp, url_prefix='/trainer')
     app.register_blueprint(member_bp, url_prefix='/member')
     app.register_blueprint(community_bp, url_prefix='/community')
+    app.register_blueprint(payments_bp)
 
     # Global Context Processors
     @app.context_processor
@@ -34,12 +36,22 @@ def create_app():
         
         user = session.get('user')
         settings = GymRepository.get_setting('general', {
-            'gym_name': 'Strakly Fitness Platform',
+            'gym_name': "Don's Fitness",
             'tagline': 'TRAIN HARD. STAY STRONG. OWN YOUR PROGRESS.',
             'phone': '+254 700 123 456',
-            'email': 'info@strakly.com',
+            'email': 'info@donnsfitness.com',
             'address': 'Facility Wing B, Nairobi'
         })
+        if isinstance(settings, dict):
+            g_name = settings.get('gym_name', '')
+            if not g_name or 'strakly' in g_name.lower():
+                settings = {**settings, 'gym_name': "Don's Fitness"}
+            g_email = settings.get('email', '')
+            if g_email and 'strakly' in g_email.lower():
+                settings = {**settings, 'email': 'info@donnsfitness.com'}
+            g_addr = settings.get('address', '')
+            if g_addr and 'strakly' in g_addr.lower():
+                settings = {**settings, 'address': g_addr.replace('Strakly', "Don's Fitness").replace('strakly', "Don's Fitness")}
         
         unread_notifications = 0
         if user and db_service.is_configured:

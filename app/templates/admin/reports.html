@@ -240,12 +240,12 @@ document.addEventListener('DOMContentLoaded', () => {
         datasets: [{
           label: 'Revenue (KES)',
           data: revValues,
-          borderColor: '#684A78',
-          backgroundColor: 'rgba(104, 74, 120, 0.12)',
+          borderColor: '#A6F038',
+          backgroundColor: 'rgba(166, 240, 56, 0.14)',
           fill: true,
           tension: 0.35,
           borderWidth: 2.5,
-          pointBackgroundColor: '#684A78',
+          pointBackgroundColor: '#A6F038',
           pointRadius: 4,
           pointHoverRadius: 6
         }]
@@ -262,8 +262,8 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         },
         scales: {
-          x: { grid: { color: 'rgba(232, 224, 239, 0.4)' }, ticks: { color: '#776B82', font: { family: "'General Sans', sans-serif", size: 11.5 } } },
-          y: { grid: { color: 'rgba(232, 224, 239, 0.4)' }, ticks: { color: '#776B82', font: { family: "'General Sans', sans-serif", size: 11.5 } }, beginAtZero: true }
+          x: { grid: { color: 'rgba(255, 255, 255, 0.06)' }, ticks: { color: '#A1ABA5', font: { family: "'Plus Jakarta Sans', sans-serif", size: 11.5 } } },
+          y: { grid: { color: 'rgba(255, 255, 255, 0.06)' }, ticks: { color: '#A1ABA5', font: { family: "'Plus Jakarta Sans', sans-serif", size: 11.5 } }, beginAtZero: true }
         }
       }
     });
@@ -286,16 +286,16 @@ document.addEventListener('DOMContentLoaded', () => {
         labels: statusLabels,
         datasets: [{
           data: statusData,
-          backgroundColor: ['#684A78', '#9677CE', '#C2AFE8', '#EDE5FA'],
+          backgroundColor: ['#A6F038', '#22C55E', '#38BDF8', 'rgba(255,255,255,0.14)'],
           borderWidth: 2,
-          borderColor: '#FFFFFF'
+          borderColor: '#0E1310'
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'bottom', labels: { color: '#342B3D', font: { family: "'General Sans', sans-serif", size: 12 }, padding: 14 } }
+          legend: { position: 'bottom', labels: { color: '#F4F6F5', font: { family: "'Plus Jakarta Sans', sans-serif", size: 12 }, padding: 14 } }
         },
         cutout: '68%'
       }

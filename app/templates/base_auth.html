@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}{{ gym_settings.gym_name }}{% endblock %} | Authentication</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/ironglass.css') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/placeholders/gym-logo.svg') }}">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="ig-auth-body">
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-container">
+        {% for category, message in messages %}
+          <div class="flash-message flash-{{ category }}">
+            <i data-lucide="info" style="width: 16px; height: 16px; color: var(--ig-accent); flex-shrink: 0;"></i>
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Compact Top Navigation Bar (No Promotional Bloat) -->
+  <header class="ig-auth-topbar">
+    <a href="{{ url_for('public.index') }}" class="ig-auth-brand" aria-label="{{ gym_settings.gym_name }} Home">
+      <div class="ig-auth-crest">⚡</div>
+      <span class="ig-auth-brand-text">DONN'S <span>FITNESS</span></span>
+    </a>
+    <a href="{{ url_for('public.index') }}" class="btn btn-outline btn-sm ig-auth-back-link">
+      <i data-lucide="arrow-left" style="width: 14px; height: 14px;"></i>
+      <span>Back to Home</span>
+    </a>
+  </header>
+
+  <!-- Centered Immediate Auth Viewport -->
+  <main class="ig-auth-main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script>
+    if (window.lucide) lucide.createIcons();
+    function toggleAuthPassword(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      btn.innerHTML = show
+        ? '<i data-lucide="eye-off" style="width:16px;height:16px;"></i>'
+        : '<i data-lucide="eye" style="width:16px;height:16px;"></i>';
+      if (window.lucide) lucide.createIcons();
+    }
+  </script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

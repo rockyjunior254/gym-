@@ -35,7 +35,7 @@
   {% if checkins %}
     <div style="display: flex; flex-direction: column; gap: 14px;">
       {% for ch in checkins %}
-        <div style="background: #F8FAFC; border: 1px solid var(--fp-border-subtle); border-radius: 12px; padding: 16px;">
+        <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid var(--fp-border-subtle); border-radius: 12px; padding: 16px;">
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
             <div style="display: flex; align-items: center; gap: 10px;">
               <div style="width: 38px; height: 38px; border-radius: 50%; background: var(--fp-ink); color: var(--primary-pink); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem;">
@@ -75,7 +75,7 @@
             </div>
           </div>
 
-          <p style="font-size: 0.85rem; color: var(--fp-ink); line-height: 1.45; margin: 0 0 10px; background: #FFFFFF; padding: 10px; border-radius: 8px; border: 1px solid var(--fp-border-subtle);">
+          <p style="font-size: 0.85rem; color: var(--fp-ink); line-height: 1.45; margin: 0 0 10px; background: rgba(255, 255, 255, 0.04); padding: 10px; border-radius: 8px; border: 1px solid var(--fp-border-subtle);">
             "{{ ch.athlete_notes or 'Completed all scheduled training days this week. Feeling strong on compound squats.' }}"
           </p>
 
@@ -107,7 +107,7 @@
     </div>
     <form id="replyCheckinForm" method="POST" action="">
       <div class="modal-body">
-        <div style="background: #F8FAFC; padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 0.82rem;">
+        <div style="background: rgba(255, 255, 255, 0.035); padding: 10px 12px; border-radius: 8px; margin-bottom: 14px; font-size: 0.82rem;">
           <span style="color: var(--fp-muted); display: block; margin-bottom: 4px;">Athlete Submission:</span>
           <p id="replyAthleteNotes" style="margin: 0; color: var(--fp-ink); font-style: italic;"></p>
         </div>

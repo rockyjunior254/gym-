@@ -416,10 +416,25 @@ def payments():
             flash(f"Cash payment of KES {amount:,.2f} recorded with Receipt #{receipt_num} (Config mode).", 'success')
         return redirect(url_for('admin.payments'))
 
+    from app.services.swifta_service import SwiftaService
     payments_list = GymRepository.get_all_cash_payments()
+    mpesa_list = SwiftaService.get_all_transactions()
+    mpesa_summary = {
+        'successful_total': sum(float(t.get('amount') or 0) for t in mpesa_list if t.get('status') == 'successful'),
+        'successful_count': sum(1 for t in mpesa_list if t.get('status') == 'successful'),
+        'pending_count': sum(1 for t in mpesa_list if t.get('status') in ('initiated', 'pending')),
+        'failed_count': sum(1 for t in mpesa_list if t.get('status') in ('failed', 'timeout')),
+        'cancelled_count': sum(1 for t in mpesa_list if t.get('status') == 'cancelled'),
+        'swifta_configured': SwiftaService.is_configured(),
+    }
     members_list = GymRepository.get_all_members()
     subscriptions_list = GymRepository.get_all_subscriptions()
-    return render_template('admin/payments.html', payments=payments_list, members=members_list, subscriptions=subscriptions_list)
+    return render_template('admin/payments.html',
+                           payments=payments_list,
+                           mpesa_transactions=mpesa_list,
+                           mpesa_summary=mpesa_summary,
+                           members=members_list,
+                           subscriptions=subscriptions_list)
 
 @admin_bp.route('/payments/reversal/<payment_id>', methods=['POST'])
 def reverse_payment(payment_id):
@@ -1077,7 +1092,7 @@ def equipment_reservation_proof_pdf(reservation_id):
     return Response(
         pdf_bytes,
         mimetype='application/pdf',
-        headers={'Content-Disposition': f'attachment; filename="strakly_gear_voucher_{ref}.pdf"'}
+        headers={'Content-Disposition': f'attachment; filename="donns_fitness_gear_voucher_{ref}.pdf"'}
     )
 
 # =============================================================================
@@ -1222,7 +1237,7 @@ def store_reservation_receipt_pdf(order_id):
     return Response(
         pdf_bytes,
         mimetype='application/pdf',
-        headers={'Content-Disposition': f'attachment; filename="strakly_order_{ord_num}.pdf"'}
+        headers={'Content-Disposition': f'attachment; filename="donns_fitness_order_{ord_num}.pdf"'}
     )
 
 # =============================================================================
@@ -1483,7 +1498,7 @@ def reports():
     if request.args.get('export') == 'csv':
         output = io.StringIO()
         writer = csv.writer(output)
-        writer.writerow([f"STRAKLY GYM REPORT — {report_type.upper().replace('_', ' ')}"])
+        writer.writerow([f"DONN'S FITNESS REPORT — {report_type.upper().replace('_', ' ')}"])
         writer.writerow([f"Generated: {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"])
         writer.writerow([])
         writer.writerow(headers)
@@ -1492,7 +1507,7 @@ def reports():
             writer.writerow([])
             writer.writerow(['TOTAL / SUMMARY', total_val])
 
-        return Response(output.getvalue(), mimetype='text/csv', headers={'Content-Disposition': f"attachment; filename=strakly_gym_{report_type}_report.csv"})
+        return Response(output.getvalue(), mimetype='text/csv', headers={'Content-Disposition': f"attachment; filename=donns_fitness_gym_{report_type}_report.csv"})
 
     kpis = GymRepository.get_admin_dashboard_kpis()
     chart_analytics = GymRepository.get_admin_chart_analytics()

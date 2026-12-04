@@ -111,16 +111,16 @@
               <span class="badge badge-pink" style="font-size: 11px; font-weight: 700; text-transform: uppercase;">
                 {{ p.duration_days }} DAYS &bull; {{ (p.duration_type or 'Monthly')|capitalize }}
               </span>
-              <span class="badge" style="background: rgba(147, 51, 234, 0.1); color: #9333EA; font-weight: 700; font-size: 10px;">
+              <span class="badge" style="background: rgba(166, 240, 56, 0.12); color: var(--ig-accent); font-weight: 700; font-size: 10px;">
                 v{{ p.version or '1.0' }}
               </span>
             </div>
             {% if p.is_archived %}
-              <span class="badge" style="background: #FEE2E2; color: #DC2626; font-size: 10px; font-weight: 700;">Archived</span>
+              <span class="badge" style="background: rgba(244, 63, 94, 0.14); color: #FDA4AF; font-size: 10px; font-weight: 700;">Archived</span>
             {% elif p.is_active %}
-              <span class="badge" style="background: #D1FAE5; color: #059669; font-size: 10px; font-weight: 700;">Active</span>
+              <span class="badge" style="background: rgba(34, 197, 94, 0.14); color: #4ADE80; font-size: 10px; font-weight: 700;">Active</span>
             {% else %}
-              <span class="badge" style="background: #F3F4F6; color: #6B7280; font-size: 10px; font-weight: 700;">Draft</span>
+              <span class="badge" style="background: rgba(255, 255, 255, 0.06); color: var(--ig-text-secondary); font-size: 10px; font-weight: 700;">Draft</span>
             {% endif %}
           </div>
 
@@ -140,7 +140,7 @@
           </p>
 
           <!-- Service Entitlements Breakdown -->
-          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 12px; margin-bottom: 16px;">
+          <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 12px; padding: 12px; margin-bottom: 16px;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
               <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em;">
                 Included Entitlements
@@ -179,13 +179,13 @@
 
           <!-- Policy Badges -->
           <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px;">
-            <span class="badge" style="background: #EFF6FF; color: #1D4ED8; font-size: 10px; font-weight: 600;">
+            <span class="badge" style="background: rgba(56, 189, 248, 0.12); color: #7DD3FC; font-size: 10px; font-weight: 600;">
               <i data-lucide="clock" style="width: 11px; height: 11px; margin-right: 3px;"></i> Grace: {{ p.grace_period_days or '5' }} Days
             </span>
-            <span class="badge" style="background: #F0FDF4; color: #15803D; font-size: 10px; font-weight: 600;">
+            <span class="badge" style="background: rgba(34, 197, 94, 0.10); color: #4ADE80; font-size: 10px; font-weight: 600;">
               <i data-lucide="snowflake" style="width: 11px; height: 11px; margin-right: 3px;"></i> Freeze: Up to {{ p.max_freeze_days or '14' }}d
             </span>
-            <span class="badge" style="background: #FAF5FF; color: #7E22CE; font-size: 10px; font-weight: 600;">
+            <span class="badge" style="background: rgba(166, 240, 56, 0.10); color: var(--ig-accent); font-size: 10px; font-weight: 600;">
               <i data-lucide="repeat" style="width: 11px; height: 11px; margin-right: 3px;"></i> {{ 'Recurring' if p.billing_model == 'recurring' else 'Fixed-Term' }}
             </span>
           </div>
@@ -214,7 +214,7 @@
 
             {% if not p.is_archived %}
               <form method="POST" action="{{ url_for('admin.archive_plan', plan_id=p.id) }}" style="margin: 0;" onsubmit="return confirm('Archive this package? Existing enrolled members will retain their contracts.');">
-                <button type="submit" class="btn btn-outline btn-sm" style="color: #DC2626; border-color: #FCA5A5; padding: 5px 8px;" title="Archive Package">
+                <button type="submit" class="btn btn-outline btn-sm" style="color: #FDA4AF; border-color: #FCA5A5; padding: 5px 8px;" title="Archive Package">
                   <i data-lucide="archive" style="width: 13px; height: 13px;"></i>
                 </button>
               </form>
@@ -230,7 +230,7 @@
     <div style="overflow-x: auto;">
       <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.88rem;">
         <thead>
-          <tr style="background: #F8FAFC; border-bottom: 1px solid var(--border-line);">
+          <tr style="background: rgba(255, 255, 255, 0.035); border-bottom: 1px solid var(--border-line);">
             <th style="padding: 14px 18px; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Package / Tier</th>
             <th style="padding: 14px 18px; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Version</th>
             <th style="padding: 14px 18px; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Duration</th>
@@ -248,7 +248,7 @@
                 <div style="font-size: 0.78rem; color: var(--text-muted);">{{ p.description[:50] if p.description else 'Full access' }}...</div>
               </td>
               <td style="padding: 14px 18px;">
-                <span class="badge" style="background: rgba(147, 51, 234, 0.1); color: #9333EA; font-weight: 700; font-size: 11px;">
+                <span class="badge" style="background: rgba(166, 240, 56, 0.12); color: var(--ig-accent); font-weight: 700; font-size: 11px;">
                   v{{ p.version or '1.0' }}
                 </span>
               </td>
@@ -266,11 +266,11 @@
               </td>
               <td style="padding: 14px 18px;">
                 {% if p.is_archived %}
-                  <span class="badge" style="background: #FEE2E2; color: #DC2626; font-size: 10px; font-weight: 700;">Archived</span>
+                  <span class="badge" style="background: rgba(244, 63, 94, 0.14); color: #FDA4AF; font-size: 10px; font-weight: 700;">Archived</span>
                 {% elif p.is_active %}
-                  <span class="badge" style="background: #D1FAE5; color: #059669; font-size: 10px; font-weight: 700;">Active</span>
+                  <span class="badge" style="background: rgba(34, 197, 94, 0.14); color: #4ADE80; font-size: 10px; font-weight: 700;">Active</span>
                 {% else %}
-                  <span class="badge" style="background: #F3F4F6; color: #6B7280; font-size: 10px; font-weight: 700;">Draft</span>
+                  <span class="badge" style="background: rgba(255, 255, 255, 0.06); color: var(--ig-text-secondary); font-size: 10px; font-weight: 700;">Draft</span>
                 {% endif %}
               </td>
               <td style="padding: 14px 18px; text-align: right;">
@@ -318,24 +318,24 @@
     </div>
 
     <!-- Stepper Navigation Indicator -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; background: #F8FAFC; padding: 12px 16px; border-radius: 12px; border: 1px solid #E2E8F0;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; background: rgba(255, 255, 255, 0.035); padding: 12px 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.10);">
       <div class="wizard-step-node" id="wstepNode1" style="display: flex; align-items: center; gap: 8px;">
         <div class="step-num" style="width: 26px; height: 26px; border-radius: 50%; background: var(--primary-pink); color: #FFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">1</div>
         <span style="font-size: 12px; font-weight: 700; color: var(--text-ink);">General Info</span>
       </div>
       <div style="flex: 1; height: 2px; background: #E2E8F0; margin: 0 10px;"></div>
       <div class="wizard-step-node" id="wstepNode2" style="display: flex; align-items: center; gap: 8px;">
-        <div class="step-num" style="width: 26px; height: 26px; border-radius: 50%; background: #E2E8F0; color: #64748B; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">2</div>
+        <div class="step-num" style="width: 26px; height: 26px; border-radius: 50%; background: #E2E8F0; color: var(--ig-text-secondary); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">2</div>
         <span style="font-size: 12px; font-weight: 600; color: var(--text-muted);">Pricing &amp; Cycle</span>
       </div>
       <div style="flex: 1; height: 2px; background: #E2E8F0; margin: 0 10px;"></div>
       <div class="wizard-step-node" id="wstepNode3" style="display: flex; align-items: center; gap: 8px;">
-        <div class="step-num" style="width: 26px; height: 26px; border-radius: 50%; background: #E2E8F0; color: #64748B; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">3</div>
+        <div class="step-num" style="width: 26px; height: 26px; border-radius: 50%; background: #E2E8F0; color: var(--ig-text-secondary); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">3</div>
         <span style="font-size: 12px; font-weight: 600; color: var(--text-muted);">Entitlements</span>
       </div>
       <div style="flex: 1; height: 2px; background: #E2E8F0; margin: 0 10px;"></div>
       <div class="wizard-step-node" id="wstepNode4" style="display: flex; align-items: center; gap: 8px;">
-        <div class="step-num" style="width: 26px; height: 26px; border-radius: 50%; background: #E2E8F0; color: #64748B; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">4</div>
+        <div class="step-num" style="width: 26px; height: 26px; border-radius: 50%; background: #E2E8F0; color: var(--ig-text-secondary); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;">4</div>
         <span style="font-size: 12px; font-weight: 600; color: var(--text-muted);">Preview &amp; Publish</span>
       </div>
     </div>
@@ -413,7 +413,7 @@
           </div>
         </div>
 
-        <div class="grid-2" style="margin-bottom: 16px; background: #F8FAFC; padding: 14px; border-radius: 12px; border: 1px solid #E2E8F0;">
+        <div class="grid-2" style="margin-bottom: 16px; background: rgba(255, 255, 255, 0.035); padding: 14px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.10);">
           <div class="form-group" style="margin: 0;">
             <label class="form-label" for="wiz_grace_period" style="font-weight: 700; font-size: 0.82rem;">Grace Period (Days)</label>
             <input type="number" id="wiz_grace_period" name="grace_period_days" class="form-control" value="5" min="0">
@@ -441,7 +441,7 @@
         <div style="display: flex; flex-direction: column; gap: 10px; max-height: 280px; overflow-y: auto; padding-right: 6px;">
           {% if services %}
             {% for s in services %}
-              <div class="entitlement-row" style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+              <div class="entitlement-row" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
                 <div style="display: flex; align-items: center; gap: 12px;">
                   <input type="checkbox" name="selected_services" value="{{ s.id }}" id="srv_{{ s.id }}" checked style="width: 18px; height: 18px; accent-color: var(--primary-pink); cursor: pointer;">
                   <div>
@@ -465,7 +465,7 @@
             {% endfor %}
           {% else %}
             <!-- Fallback Default Services Matrix -->
-            <div class="entitlement-row" style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;">
+            <div class="entitlement-row" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;">
               <div style="display: flex; align-items: center; gap: 10px;">
                 <input type="checkbox" name="service_preset" value="Gym Floor & Locker" checked style="width: 18px; height: 18px; accent-color: var(--primary-pink);">
                 <div>
@@ -473,10 +473,10 @@
                   <div style="font-size: 0.75rem; color: var(--text-muted);">Standard turnstile &amp; locker privileges</div>
                 </div>
               </div>
-              <span class="badge" style="background: #D1FAE5; color: #059669; font-weight: 700;">Unlimited</span>
+              <span class="badge" style="background: rgba(34, 197, 94, 0.14); color: #4ADE80; font-weight: 700;">Unlimited</span>
             </div>
 
-            <div class="entitlement-row" style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;">
+            <div class="entitlement-row" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;">
               <div style="display: flex; align-items: center; gap: 10px;">
                 <input type="checkbox" name="service_preset" value="Personal Training Sessions" checked style="width: 18px; height: 18px; accent-color: var(--primary-pink);">
                 <div>
@@ -484,10 +484,10 @@
                   <div style="font-size: 0.75rem; color: var(--text-muted);">Trainer booking clearance &amp; tracking</div>
                 </div>
               </div>
-              <span class="badge" style="background: #EFF6FF; color: #1D4ED8; font-weight: 700;">8 Sessions</span>
+              <span class="badge" style="background: rgba(56, 189, 248, 0.12); color: #7DD3FC; font-weight: 700;">8 Sessions</span>
             </div>
 
-            <div class="entitlement-row" style="background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;">
+            <div class="entitlement-row" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 10px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between;">
               <div style="display: flex; align-items: center; gap: 10px;">
                 <input type="checkbox" name="service_preset" value="Recovery & Sauna Access" checked style="width: 18px; height: 18px; accent-color: var(--primary-pink);">
                 <div>
@@ -495,7 +495,7 @@
                   <div style="font-size: 0.75rem; color: var(--text-muted);">Post-workout wellness amenities</div>
                 </div>
               </div>
-              <span class="badge" style="background: #FAF5FF; color: #7E22CE; font-weight: 700;">4 Sessions</span>
+              <span class="badge" style="background: rgba(166, 240, 56, 0.10); color: var(--ig-accent); font-weight: 700;">4 Sessions</span>
             </div>
           {% endif %}
         </div>
@@ -518,12 +518,12 @@
         </div>
 
         <!-- Live Card Preview -->
-        <div style="max-width: 380px; margin: 0 auto; background: #FFFFFF; border-radius: 16px; border: 2px solid var(--primary-pink); padding: 24px; box-shadow: 0 10px 25px rgba(236, 72, 153, 0.12);">
+        <div style="max-width: 380px; margin: 0 auto; background: rgba(255, 255, 255, 0.04); border-radius: 16px; border: 2px solid var(--primary-pink); padding: 24px; box-shadow: 0 10px 25px rgba(236, 72, 153, 0.12);">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
             <span id="prevBadge" class="badge badge-pink" style="font-size: 11px; text-transform: uppercase;">
               30 DAYS &bull; MONTHLY
             </span>
-            <span class="badge" style="background: #D1FAE5; color: #059669; font-size: 10px; font-weight: 700;">
+            <span class="badge" style="background: rgba(34, 197, 94, 0.14); color: #4ADE80; font-size: 10px; font-weight: 700;">
               Active v1.0
             </span>
           </div>
@@ -543,7 +543,7 @@
             Description preview will appear here...
           </p>
 
-          <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 12px; margin-bottom: 16px;">
+          <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 10px; padding: 12px; margin-bottom: 16px;">
             <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px;">
               Entitlements Summary
             </div>
@@ -559,9 +559,9 @@
           </div>
         </div>
 
-        <div style="margin-top: 20px; background: #FFFBEB; border: 1px solid #FCD34D; border-radius: 10px; padding: 12px; display: flex; gap: 10px; align-items: center;">
-          <i data-lucide="info" style="width: 18px; height: 18px; color: #D97706; flex-shrink: 0;"></i>
-          <span style="font-size: 0.8rem; color: #92400E;">
+        <div style="margin-top: 20px; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 10px; padding: 12px; display: flex; gap: 10px; align-items: center;">
+          <i data-lucide="info" style="width: 18px; height: 18px; color: #FCD34D; flex-shrink: 0;"></i>
+          <span style="font-size: 0.8rem; color: #FCD34D;">
             Publishing activates this tier across all trainee accounts. Future changes create immutable version bumps.
           </span>
         </div>

@@ -8,11 +8,11 @@
   <aside class="fp-sidebar" id="fpSidebar">
     <div class="fp-sidebar-header">
       <a href="{{ url_for('member.dashboard') }}" class="fp-brand">
-        <div style="width: 34px; height: 34px; border-radius: 9px; background: var(--gradient-pink); display: flex; align-items: center; justify-content: center; color: #FFFFFF; font-weight: 800; font-size: 1.1rem; flex-shrink: 0; box-shadow: 0 4px 12px rgba(231,84,156,0.35);">
+        <div style="width: 34px; height: 34px; border-radius: 9px; background: var(--ig-accent); display: flex; align-items: center; justify-content: center; color: var(--ig-accent-ink); font-weight: 900; font-size: 1.1rem; flex-shrink: 0; box-shadow: 0 4px 14px rgba(166,240,56,0.32);">
           ⚡
         </div>
         <div class="sidebar-brand-name">
-          STRAKLY <span class="fp-brand-badge">ATHLETE</span>
+          DONN'S FITNESS <span class="fp-brand-badge">ATHLETE</span>
         </div>
       </a>
       <button type="button" class="sidebar-collapse-btn" id="sidebarCollapseToggle" title="Toggle Sidebar">
@@ -30,7 +30,7 @@
         {% endif %}
       </div>
       <div class="fp-athlete-info">
-        <span class="fp-athlete-name">{{ current_user.full_name or 'Strakly Athlete' }}</span>
+        <span class="fp-athlete-name">{{ current_user.full_name or "Donn's Fitness Athlete" }}</span>
         <span class="fp-athlete-status">
           <span class="fp-status-dot"></span> Active Athlete
         </span>

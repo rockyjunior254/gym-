@@ -18,9 +18,9 @@
 <div style="display: flex; flex-direction: column; gap: 24px;">
 
   <!-- Hero Highlight Row: Daily Target Progress + Quick Stats -->
-  <div style="display: grid; grid-template-columns: 360px 1fr; gap: 20px;">
+  <div class="ig-member-hero-grid">
     <!-- Circular Daily Target Card -->
-    <div class="card" style="background: linear-gradient(135deg, var(--primary-plum-dark) 0%, var(--primary-plum) 100%); color: #FFFFFF; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 24px; border-radius: 16px;">
+    <div class="card" style="background: linear-gradient(135deg, #0E1310 0%, #141C16 65%, rgba(166, 240, 56, 0.14) 100%) !important; border: 1px solid rgba(166, 240, 56, 0.28) !important; color: var(--ig-text-primary); position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; padding: 24px; border-radius: 16px;">
       <div style="position: absolute; right: -20px; top: -20px; width: 140px; height: 140px; background: rgba(150, 119, 206, 0.15); border-radius: 50%;"></div>
       
       <div>
@@ -68,7 +68,7 @@
     </div>
 
     <!-- 4 Stats Cards Grid -->
-    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;">
+    <div class="ig-kpi-2x2">
       <!-- Stat 1: Membership Validity -->
       <div class="fp-card" style="display: flex; flex-direction: column; justify-content: space-between;">
         <div style="display: flex; justify-content: space-between; align-items: flex-start;">
@@ -78,7 +78,7 @@
               {{ active_sub.plan_name if active_sub else 'No Active Plan' }}
             </div>
           </div>
-          <div style="width: 36px; height: 36px; border-radius: 10px; background: #F3F4F6; display: flex; align-items: center; justify-content: center; color: var(--fp-ink);">
+          <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); display: flex; align-items: center; justify-content: center; color: var(--fp-ink);">
             <i data-lucide="credit-card" style="width: 18px; height: 18px;"></i>
           </div>
         </div>
@@ -122,7 +122,7 @@
               {{ attendance|length }} Sessions
             </div>
           </div>
-          <div style="width: 36px; height: 36px; border-radius: 10px; background: #F3F4F6; display: flex; align-items: center; justify-content: center; color: var(--fp-ink);">
+          <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); display: flex; align-items: center; justify-content: center; color: var(--fp-ink);">
             <i data-lucide="dumbbell" style="width: 18px; height: 18px;"></i>
           </div>
         </div>
@@ -154,7 +154,7 @@
   </div>
 
   <!-- Middle Row: Activity Chart & Upcoming Classes -->
-  <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 20px;">
+  <div class="ig-split-2-1">
     <!-- Weekly Training Volume Chart -->
     <div class="fp-card">
       <div class="chart-card-header">
@@ -205,7 +205,7 @@
   </div>
 
   <!-- Bottom Row: Active Goals & Quick Movement Highlights -->
-  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+  <div class="ig-split-1-1">
     <!-- Active Fitness Goals -->
     <div class="fp-card">
       <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
@@ -221,7 +221,7 @@
                 <span>{{ g.title }}</span>
                 <span style="color: var(--fp-muted);">{{ g.current_value }} / {{ g.target_value }} {{ g.unit }}</span>
               </div>
-              <div style="width: 100%; height: 8px; background: #F3F4F6; border-radius: 4px; overflow: hidden;">
+              <div style="width: 100%; height: 8px; background: rgba(255, 255, 255, 0.06); border-radius: 4px; overflow: hidden;">
                 {% set pct = [((g.current_value / g.target_value) * 100)|round|int if g.target_value else 0, 100]|min %}
                 <div style="width: {{ pct }}%; height: 100%; background: var(--primary-pink); border-radius: 4px;"></div>
               </div>
@@ -239,16 +239,16 @@
     <div class="fp-card" style="background: #FAFAFA; border: 1px dashed var(--fp-border);">
       <h3 style="font-size: 1.05rem; font-weight: 800; margin: 0 0 12px 0; color: var(--fp-ink);">Trainee Quick Access</h3>
       <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;">
-        <a href="{{ url_for('member.exercises') }}" style="background: #FFFFFF; padding: 12px; border-radius: 12px; border: 1px solid var(--fp-border); text-decoration: none; color: var(--fp-ink); display: flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 700;">
+        <a href="{{ url_for('member.exercises') }}" style="background: rgba(255, 255, 255, 0.04); padding: 12px; border-radius: 12px; border: 1px solid var(--fp-border); text-decoration: none; color: var(--fp-ink); display: flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 700;">
           <i data-lucide="book-open" style="width: 16px; height: 16px; color: var(--fp-ink);"></i> Movement Library
         </a>
-        <a href="{{ url_for('member.gear') }}" style="background: #FFFFFF; padding: 12px; border-radius: 12px; border: 1px solid var(--fp-border); text-decoration: none; color: var(--fp-ink); display: flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 700;">
+        <a href="{{ url_for('member.gear') }}" style="background: rgba(255, 255, 255, 0.04); padding: 12px; border-radius: 12px; border: 1px solid var(--fp-border); text-decoration: none; color: var(--fp-ink); display: flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 700;">
           <i data-lucide="shield-check" style="width: 16px; height: 16px; color: var(--fp-ink);"></i> Borrow Gear
         </a>
-        <a href="{{ url_for('member.store') }}" style="background: #FFFFFF; padding: 12px; border-radius: 12px; border: 1px solid var(--fp-border); text-decoration: none; color: var(--fp-ink); display: flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 700;">
-          <i data-lucide="shopping-bag" style="width: 16px; height: 16px; color: var(--fp-ink);"></i> Strakly Store
+        <a href="{{ url_for('member.store') }}" style="background: rgba(255, 255, 255, 0.04); padding: 12px; border-radius: 12px; border: 1px solid var(--fp-border); text-decoration: none; color: var(--fp-ink); display: flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 700;">
+          <i data-lucide="shopping-bag" style="width: 16px; height: 16px; color: var(--fp-ink);"></i> Don's Fitness Store
         </a>
-        <a href="{{ url_for('member.calendar') }}" style="background: #FFFFFF; padding: 12px; border-radius: 12px; border: 1px solid var(--fp-border); text-decoration: none; color: var(--fp-ink); display: flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 700;">
+        <a href="{{ url_for('member.calendar') }}" style="background: rgba(255, 255, 255, 0.04); padding: 12px; border-radius: 12px; border: 1px solid var(--fp-border); text-decoration: none; color: var(--fp-ink); display: flex; align-items: center; gap: 10px; font-size: 0.82rem; font-weight: 700;">
           <i data-lucide="calendar-days" style="width: 16px; height: 16px; color: var(--fp-ink);"></i> Training Schedule
         </a>
       </div>
@@ -274,7 +274,7 @@
           datasets: [{
             label: 'Sessions',
             data: {{ activity_data|tojson }},
-            backgroundColor: '#E7549C',
+            backgroundColor: '#A6F038',
             borderRadius: 6,
             barThickness: 24
           }]
@@ -288,11 +288,11 @@
           scales: {
             y: {
               beginAtZero: true,
-              ticks: { stepSize: 1, color: '#826B7A', font: { family: "'General Sans', sans-serif" } },
-              grid: { color: '#F9ECF3' }
+              ticks: { stepSize: 1, color: '#A1ABA5', font: { family: "'Plus Jakarta Sans', sans-serif" } },
+              grid: { color: 'rgba(255, 255, 255, 0.06)' }
             },
             x: {
-              ticks: { color: '#826B7A', font: { family: "'General Sans', sans-serif" } },
+              ticks: { color: '#A1ABA5', font: { family: "'Plus Jakarta Sans', sans-serif" } },
               grid: { display: false }
             }
           }

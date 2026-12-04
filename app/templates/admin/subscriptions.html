@@ -99,7 +99,7 @@
                 {% elif s.status == 'pending' %}
                   <span class="badge badge-warning" style="font-size: 10.5px;">Pending Cash</span>
                 {% elif s.status == 'expired' %}
-                  <span class="badge" style="background: #E5E7EB; color: #4B5563; font-size: 10.5px;">Expired</span>
+                  <span class="badge" style="background: rgba(255, 255, 255, 0.08); color: #4B5563; font-size: 10.5px;">Expired</span>
                 {% else %}
                   <span class="badge badge-neutral" style="font-size: 10.5px;">{{ s.status|capitalize }}</span>
                 {% endif %}
@@ -116,6 +116,10 @@
                     <a href="{{ url_for('admin.payments') }}?member_id={{ s.member_id }}&plan_id={{ s.plan_id }}&amount={{ s.membership_plans.price if s.membership_plans else '' }}" class="btn btn-primary btn-sm" style="padding: 3px 8px; font-size: 11.5px;">
                       Confirm Cash
                     </a>
+                    <button type="button" class="btn btn-secondary btn-sm" style="padding: 3px 8px; font-size: 11.5px;"
+                            onclick="openMpesaCheckoutModal({ reference_type: 'subscription', reference_id: '{{ s.id }}', plan_id: '{{ s.plan_id }}', member_id: '{{ s.member_id }}', title: '{{ s.profiles.full_name if s.profiles else 'Member' }} — {{ s.membership_plans.name if s.membership_plans else 'Package' }}', amount: {{ s.membership_plans.price if s.membership_plans and s.membership_plans.price else 0 }} })">
+                      M-Pesa STK
+                    </button>
                   {% endif %}
                   <button type="button" class="btn btn-outline btn-sm" style="padding: 3px 8px; font-size: 11.5px;"
                           data-id="{{ s.id }}"

@@ -396,7 +396,7 @@ def reports():
             writer.writerow([s.get('id'), p_name, s.get('session_date'), s.get('start_time'), s.get('focus_area'), s.get('status')])
 
         resp = make_response(output.getvalue())
-        resp.headers['Content-Disposition'] = 'attachment; filename=strakly_coaching_report.csv'
+        resp.headers['Content-Disposition'] = 'attachment; filename=donns_fitness_coaching_report.csv'
         resp.headers['Content-type'] = 'text/csv'
         return resp
 

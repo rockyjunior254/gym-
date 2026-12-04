@@ -48,7 +48,8 @@ class TraineePortalTestSuite(unittest.TestCase):
                     response.status_code, 200,
                     f"Route {route} failed to return HTTP 200 (Got {response.status_code})"
                 )
-                self.assertIn(b'STRAKLY', response.data)
+                self.assertIn(b"DONN'S FITNESS", response.data)
+                self.assertIn(b'ironglass.css', response.data)
                 self.assertIn(b'ATHLETE', response.data)
                 print(f"  [PASS] {route} -> 200 OK")
 

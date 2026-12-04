@@ -101,10 +101,10 @@
     </div>
 
     <!-- Exact card design from homepage -->
-    <div class="fp-card" style="padding: 0; overflow: hidden; border-radius: 16px; background: #FFFFFF; box-shadow: 0 10px 30px rgba(0,0,0,0.08);">
+    <div class="fp-card" style="padding: 0; overflow: hidden; border-radius: 16px; background: rgba(255, 255, 255, 0.04); box-shadow: 0 10px 30px rgba(0,0,0,0.08);">
       <div style="height: 280px; position: relative; overflow: hidden; background: #1E293B;">
         <img id="previewAvatar" src="{{ coach.avatar_url or url_for('static', filename='images/trainers/trainer-1.jpg') }}" alt="Coach" style="width: 100%; height: 100%; object-fit: cover;">
-        <div style="position: absolute; bottom: 12px; left: 14px; background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); color: #E7549C; font-size: 0.72rem; font-weight: 800; padding: 4px 10px; border-radius: 6px; text-transform: uppercase;">
+        <div style="position: absolute; bottom: 12px; left: 14px; background: rgba(0,0,0,0.7); backdrop-filter: blur(6px); color: var(--ig-accent); font-size: 0.72rem; font-weight: 800; padding: 4px 10px; border-radius: 6px; text-transform: uppercase;">
           CERTIFIED COACH
         </div>
       </div>
@@ -113,27 +113,27 @@
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
           <div>
             <h3 id="previewName" style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #0F172A;">{{ coach.full_name }}</h3>
-            <div id="previewSpecs" style="color: #E7549C; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; margin-top: 2px;">
+            <div id="previewSpecs" style="color: var(--ig-accent); font-size: 0.8rem; font-weight: 700; text-transform: uppercase; margin-top: 2px;">
               {{ coach.specialisations|join(' • ') if coach.specialisations else 'Strength & Conditioning' }}
             </div>
           </div>
         </div>
 
-        <p id="previewBio" style="font-size: 0.85rem; color: #64748B; line-height: 1.5; margin: 10px 0 16px;">
+        <p id="previewBio" style="font-size: 0.85rem; color: var(--ig-text-secondary); line-height: 1.5; margin: 10px 0 16px;">
           {{ coach.bio or 'Specialises in progressive athletic conditioning and personal coaching.' }}
         </p>
 
         <div style="border-top: 1px solid #E2E8F0; padding-top: 12px; display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; color: #94A3B8;">
           <span id="previewExp">{{ coach.experience_years or 3 }} Years Experience</span>
-          <span style="color: #E7549C; font-weight: 700;">Verified Staff</span>
+          <span style="color: var(--ig-accent); font-weight: 700;">Verified Staff</span>
         </div>
       </div>
     </div>
 
     <!-- Explanation Box -->
-    <div style="background: #FFFFFF; border: 1px solid var(--fp-border); border-radius: 12px; padding: 14px; margin-top: 20px; font-size: 0.82rem; color: var(--fp-muted); line-height: 1.5;">
+    <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid var(--fp-border); border-radius: 12px; padding: 14px; margin-top: 20px; font-size: 0.82rem; color: var(--fp-muted); line-height: 1.5;">
       <strong style="color: var(--fp-ink); display: block; margin-bottom: 4px;">Public Display Protocol:</strong>
-      To protect facility standards, only active profiles approved by administration appear on the public Strakly homepage and <code>/trainers</code> directory. Submitting an update changes your status to <em>Pending Approval</em>.
+      To protect facility standards, only active profiles approved by administration appear on the public Don's Fitness homepage and <code>/trainers</code> directory. Submitting an update changes your status to <em>Pending Approval</em>.
     </div>
   </div>
 </div>

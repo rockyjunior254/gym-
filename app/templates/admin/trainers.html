@@ -83,7 +83,7 @@
             <div style="background: var(--bg-pearl); border: 1px solid var(--border-line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
               <div>
                 <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 12px;">
-                  <div style="width: 42px; height: 42px; border-radius: 10px; background: #FFFFFF; border: 1px solid var(--border-line); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--primary-pink); overflow: hidden; flex-shrink: 0;">
+                  <div style="width: 42px; height: 42px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-line); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--primary-pink); overflow: hidden; flex-shrink: 0;">
                     {% if t.avatar_url %}
                       <img src="{{ t.avatar_url }}" alt="{{ t.full_name }}" style="width: 100%; height: 100%; object-fit: cover;">
                     {% else %}
@@ -103,7 +103,7 @@
                 </div>
 
                 <p style="font-size: 0.82rem; color: var(--text-secondary); margin: 0 0 14px; line-height: 1.45;">
-                  {{ t.trainer_details.bio if t.trainer_details and t.trainer_details.bio else 'Certified fitness specialist at Strakly Gym.' }}
+                  {{ t.trainer_details.bio if t.trainer_details and t.trainer_details.bio else "Certified fitness specialist at Don's Fitness." }}
                 </p>
               </div>
 
@@ -180,7 +180,7 @@
 
         <div class="form-group">
           <label class="form-label" for="t_email">Email Address <span style="color: var(--accent-rose);">*</span></label>
-          <input type="email" id="t_email" name="email" class="form-control" placeholder="trainer@strakly.com" required>
+          <input type="email" id="t_email" name="email" class="form-control" placeholder="trainer@donnsfitness.com" required>
         </div>
 
         <div class="form-group">

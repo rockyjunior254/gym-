@@ -34,7 +34,7 @@
 
     <div style="display: flex; flex-direction: column; gap: 10px;">
       {% for day in availability %}
-        <div style="background: #F8FAFC; border: 1px solid var(--fp-border-subtle); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center;">
+        <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid var(--fp-border-subtle); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center;">
           <div>
             <strong style="font-size: 0.88rem; color: var(--fp-ink); display: block;">{{ day.day_name }}</strong>
             <span style="font-size: 0.78rem; color: var(--fp-muted);">
@@ -70,9 +70,9 @@
     {% if sessions %}
       <div style="display: flex; flex-direction: column; gap: 12px;">
         {% for s in sessions %}
-          <div style="background: #F8FAFC; border: 1px solid var(--fp-border-subtle); border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+          <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid var(--fp-border-subtle); border-radius: 10px; padding: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
             <div style="display: flex; align-items: center; gap: 12px;">
-              <div style="background: #FFFFFF; border: 1px solid var(--fp-border); border-radius: 8px; padding: 6px 12px; text-align: center;">
+              <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid var(--fp-border); border-radius: 8px; padding: 6px 12px; text-align: center;">
                 <div style="font-size: 0.72rem; color: var(--fp-muted); text-transform: uppercase;">DATE</div>
                 <div style="font-size: 0.95rem; font-weight: 800; color: var(--fp-ink);">{{ s.session_date }}</div>
               </div>
@@ -99,7 +99,7 @@
         {% endfor %}
       </div>
     {% else %}
-      <div style="text-align: center; padding: 36px 16px; background: #F8FAFC; border-radius: 10px;">
+      <div style="text-align: center; padding: 36px 16px; background: rgba(255, 255, 255, 0.035); border-radius: 10px;">
         <p style="margin: 0; font-size: 0.88rem; color: var(--fp-muted);">No upcoming training sessions scheduled.</p>
       </div>
     {% endif %}

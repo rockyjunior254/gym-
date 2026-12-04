@@ -1,0 +1,288 @@
+<!-- ========================================================================= -->
+<!-- REUSABLE IRONGLASS M-PESA STK PUSH & LIVE STATUS POLLING MODAL            -->
+<!-- ========================================================================= -->
+<div id="mpesaStkModal" class="modal-overlay">
+  <div class="modal-box" style="max-width: 500px; padding: 28px; border-radius: 20px;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--ig-divider);">
+      <div>
+        <div style="font-size: 0.72rem; font-weight: 700; color: var(--ig-accent); text-transform: uppercase; letter-spacing: 0.08em;">
+          Swifta M-Pesa Express
+        </div>
+        <h3 id="mpesaModalTitle" style="font-family: var(--ig-font-display); font-size: 1.3rem; font-weight: 800; margin: 2px 0 0 0;">
+          Pay via M-Pesa STK Push
+        </h3>
+      </div>
+      <button type="button" onclick="closeMpesaModal()" style="background: none; border: none; cursor: pointer; color: var(--ig-text-muted); padding: 4px;">
+        <i data-lucide="x" style="width: 20px; height: 20px;"></i>
+      </button>
+    </div>
+
+    <!-- Summary Strip -->
+    <div style="background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.10); border-radius: 14px; padding: 14px 16px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center;">
+      <div>
+        <div id="mpesaItemLabel" style="font-weight: 700; font-size: 0.92rem; color: var(--ig-text-primary);">Item Description</div>
+        <div style="font-size: 0.76rem; color: var(--ig-text-muted);">Authoritative KES payable amount</div>
+      </div>
+      <div id="mpesaAmountDisplay" style="font-family: var(--ig-font-display); font-size: 1.35rem; font-weight: 800; color: var(--ig-accent);">
+        KES 0
+      </div>
+    </div>
+
+    <!-- STATE 1: Phone Entry & Send Request -->
+    <div id="mpesaStateForm">
+      <div class="form-group" style="margin-bottom: 14px;">
+        <label class="form-label" for="mpesaPhoneInput">Confirm M-Pesa Mobile Number *</label>
+        <input type="tel" id="mpesaPhoneInput" class="form-control" placeholder="e.g. 0712345678 or +254712345678" required>
+        <div style="font-size: 0.74rem; color: var(--ig-text-muted); margin-top: 5px;">
+          You will receive an M-Pesa STK prompt on this handset to enter your PIN.
+        </div>
+      </div>
+
+      <div id="mpesaFormError" style="display: none; background: rgba(244,63,94,0.14); border: 1px solid rgba(244,63,94,0.34); color: #FDA4AF; border-radius: 10px; padding: 10px 12px; font-size: 0.82rem; margin-bottom: 14px;"></div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 12px; border-top: 1px solid var(--ig-divider);">
+        <button type="button" class="btn btn-outline" onclick="closeMpesaModal()">Cancel</button>
+        <button type="button" id="mpesaSendBtn" class="btn btn-primary" onclick="submitMpesaStkRequest()">
+          <i data-lucide="smartphone" style="width: 15px; height: 15px;"></i>
+          <span>Send Payment Request</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- STATE 2: Live Polling Status View -->
+    <div id="mpesaStateStatus" style="display: none; text-align: center; padding: 12px 4px;">
+      <div id="mpesaStatusBadge" style="display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; background: rgba(166,240,56,0.14); color: var(--ig-accent); border: 1px solid rgba(166,240,56,0.3);">
+        Waiting for M-Pesa PIN
+      </div>
+
+      <h4 id="mpesaStatusHeadline" style="font-family: var(--ig-font-display); font-size: 1.2rem; font-weight: 800; margin: 0 0 6px 0;">
+        Check your mobile phone
+      </h4>
+      <p id="mpesaStatusDetail" style="font-size: 0.86rem; color: var(--ig-text-secondary); margin: 0 0 14px 0; line-height: 1.5;">
+        Enter your M-Pesa PIN to authorize the transaction. Do not close this window.
+      </p>
+
+      <div id="mpesaRefBox" style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.09); border-radius: 10px; padding: 10px 14px; font-size: 0.78rem; color: var(--ig-text-muted); margin-bottom: 18px;">
+        Ref: <span id="mpesaAcctRefText" class="mono" style="color: var(--ig-text-primary); font-weight: 700;">—</span>
+        <span id="mpesaReceiptSpan" style="display: none;"> &bull; M-Pesa Receipt: <strong id="mpesaReceiptText" class="mono" style="color: #4ADE80;"></strong></span>
+      </div>
+
+      <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+        <button type="button" id="mpesaManualPollBtn" class="btn btn-secondary btn-sm" style="display: none;" onclick="manualPollMpesaStatus()">
+          Check Status Again
+        </button>
+        <button type="button" id="mpesaRetryBtn" class="btn btn-outline btn-sm" style="display: none;" onclick="resetMpesaModalToForm()">
+          Try Another Number / Retry
+        </button>
+        <button type="button" id="mpesaDoneBtn" class="btn btn-primary btn-sm" style="display: none;" onclick="window.location.reload()">
+          Done &amp; Refresh
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  let activeStkCtx = {};
+  let activeCheckoutId = null;
+  let pollTimer = null;
+  let pollCount = 0;
+  let isInitiatingStk = false;
+  let isPollingRequest = false;
+  const MAX_POLL_CYCLES = 18; // ~63 seconds at 3.5s interval
+
+  window.openMpesaCheckoutModal = function(ctx) {
+    activeStkCtx = ctx || {};
+    activeCheckoutId = null;
+    clearInterval(pollTimer);
+    pollCount = 0;
+    isInitiatingStk = false;
+    isPollingRequest = false;
+
+    document.getElementById('mpesaModalTitle').textContent = ctx.modalTitle || 'Pay via M-Pesa STK Push';
+    document.getElementById('mpesaItemLabel').textContent = ctx.title || "Don's Fitness Payment";
+    document.getElementById('mpesaAmountDisplay').textContent = 'KES ' + Number(ctx.amount || 0).toLocaleString();
+    document.getElementById('mpesaPhoneInput').value = ctx.phone || '{{ current_user.phone if current_user and current_user.phone else "" }}';
+    resetMpesaModalToForm();
+    openModal('mpesaStkModal');
+  };
+
+  window.closeMpesaModal = function() {
+    clearInterval(pollTimer);
+    isInitiatingStk = false;
+    isPollingRequest = false;
+    closeModal('mpesaStkModal');
+  };
+
+  window.resetMpesaModalToForm = function() {
+    clearInterval(pollTimer);
+    isInitiatingStk = false;
+    isPollingRequest = false;
+    document.getElementById('mpesaStateForm').style.display = 'block';
+    document.getElementById('mpesaStateStatus').style.display = 'none';
+    const errEl = document.getElementById('mpesaFormError');
+    errEl.style.display = 'none';
+    errEl.textContent = '';
+    const sendBtn = document.getElementById('mpesaSendBtn');
+    sendBtn.disabled = false;
+    sendBtn.innerHTML = '<span>Send Payment Request</span>';
+  };
+
+  function setStatusView(mode, headline, detail, receiptNum) {
+    document.getElementById('mpesaStateForm').style.display = 'none';
+    document.getElementById('mpesaStateStatus').style.display = 'block';
+    const badge = document.getElementById('mpesaStatusBadge');
+    const retryBtn = document.getElementById('mpesaRetryBtn');
+    const manualBtn = document.getElementById('mpesaManualPollBtn');
+    const doneBtn = document.getElementById('mpesaDoneBtn');
+    const recSpan = document.getElementById('mpesaReceiptSpan');
+
+    retryBtn.style.display = 'none';
+    manualBtn.style.display = 'none';
+    doneBtn.style.display = 'none';
+    recSpan.style.display = 'none';
+
+    if (mode === 'waiting_pin' || mode === 'processing') {
+      badge.textContent = mode === 'waiting_pin' ? 'Waiting for M-Pesa PIN' : 'Processing Payment';
+      badge.style.background = 'rgba(166,240,56,0.14)';
+      badge.style.color = 'var(--ig-accent)';
+      badge.style.borderColor = 'rgba(166,240,56,0.32)';
+    } else if (mode === 'successful') {
+      badge.textContent = 'Successful Payment';
+      badge.style.background = 'rgba(34,197,94,0.16)';
+      badge.style.color = '#4ADE80';
+      badge.style.borderColor = 'rgba(34,197,94,0.35)';
+      doneBtn.style.display = 'inline-flex';
+      if (receiptNum) {
+        recSpan.style.display = 'inline';
+        document.getElementById('mpesaReceiptText').textContent = receiptNum;
+      }
+    } else if (mode === 'cancelled' || mode === 'failed') {
+      badge.textContent = mode === 'cancelled' ? 'Cancelled Payment' : 'Failed Payment';
+      badge.style.background = 'rgba(244,63,94,0.16)';
+      badge.style.color = '#FDA4AF';
+      badge.style.borderColor = 'rgba(244,63,94,0.35)';
+      retryBtn.style.display = 'inline-flex';
+    } else if (mode === 'timeout') {
+      badge.textContent = 'Confirmation Taking Longer';
+      badge.style.background = 'rgba(245,158,11,0.16)';
+      badge.style.color = '#FCD34D';
+      badge.style.borderColor = 'rgba(245,158,11,0.35)';
+      manualBtn.style.display = 'inline-flex';
+      retryBtn.style.display = 'inline-flex';
+    }
+
+    document.getElementById('mpesaStatusHeadline').textContent = headline;
+    document.getElementById('mpesaStatusDetail').textContent = detail;
+  }
+
+  window.submitMpesaStkRequest = async function() {
+    if (isInitiatingStk) return;
+    const phone = (document.getElementById('mpesaPhoneInput').value || '').trim();
+    const errEl = document.getElementById('mpesaFormError');
+    const sendBtn = document.getElementById('mpesaSendBtn');
+
+    if (!phone) {
+      errEl.textContent = 'Please enter your Kenyan M-Pesa phone number.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    isInitiatingStk = true;
+    errEl.style.display = 'none';
+    sendBtn.disabled = true;
+    sendBtn.textContent = 'Sending STK Push...';
+
+    try {
+      const resp = await fetch('/api/payments/mpesa/initiate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          phone: phone,
+          reference_type: activeStkCtx.reference_type || 'membership',
+          reference_id: activeStkCtx.reference_id || null,
+          plan_id: activeStkCtx.plan_id || null,
+          member_id: activeStkCtx.member_id || null,
+          notes: activeStkCtx.notes || ''
+        })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.success || !data.checkout_request_id) {
+        errEl.textContent = data.error || 'Could not initiate M-Pesa request.';
+        errEl.style.display = 'block';
+        sendBtn.disabled = false;
+        sendBtn.textContent = 'Send Payment Request';
+        isInitiatingStk = false;
+        return;
+      }
+
+      activeCheckoutId = data.checkout_request_id;
+      document.getElementById('mpesaAcctRefText').textContent = data.account_reference || activeCheckoutId;
+      setStatusView('waiting_pin', 'STK Prompt Sent to ' + data.phone, data.message || 'Enter your M-Pesa PIN to complete payment.');
+
+      pollCount = 0;
+      clearInterval(pollTimer);
+      pollTimer = setInterval(pollOnce, 3500);
+    } catch (e) {
+      errEl.textContent = 'Network error while reaching payment endpoint.';
+      errEl.style.display = 'block';
+      sendBtn.disabled = false;
+      sendBtn.textContent = 'Send Payment Request';
+      isInitiatingStk = false;
+    }
+  };
+
+  async function pollOnce() {
+    if (!activeCheckoutId || isPollingRequest) return;
+    isPollingRequest = true;
+    pollCount += 1;
+
+    if (pollCount === 2) {
+      setStatusView('processing', 'Processing Payment...', 'Checking confirmation status with Swifta gateway...');
+    }
+
+    try {
+      const resp = await fetch('/api/payments/mpesa/status/' + encodeURIComponent(activeCheckoutId));
+      const data = await resp.json();
+
+      if (data.status === 'successful') {
+        clearInterval(pollTimer);
+        isPollingRequest = false;
+        setStatusView('successful', 'Payment Confirmed!', data.message || 'Your M-Pesa payment has been confirmed.', data.mpesa_receipt_number);
+        return;
+      }
+      if (data.status === 'cancelled') {
+        clearInterval(pollTimer);
+        isPollingRequest = false;
+        setStatusView('cancelled', 'Payment Cancelled', data.message || 'The M-Pesa prompt was cancelled on the handset.');
+        return;
+      }
+      if (data.status === 'failed') {
+        clearInterval(pollTimer);
+        isPollingRequest = false;
+        setStatusView('failed', 'Payment Failed', data.message || 'Payment could not be completed. You can retry or pay Cash at reception.');
+        return;
+      }
+    } catch (e) {
+      // keep polling up to max cycles
+    } finally {
+      isPollingRequest = false;
+    }
+
+    if (pollCount >= MAX_POLL_CYCLES) {
+      clearInterval(pollTimer);
+      setStatusView(
+        'timeout',
+        'Confirmation Taking Longer Than Expected',
+        'If you already entered your M-Pesa PIN, wait a few seconds and click "Check Status Again" rather than sending another request.'
+      );
+    }
+  }
+
+  window.manualPollMpesaStatus = function() {
+    setStatusView('processing', 'Checking Confirmation...', 'Re-checking status with Swifta for reference ' + activeCheckoutId);
+    pollOnce();
+  };
+})();
+</script>

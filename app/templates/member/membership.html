@@ -22,10 +22,10 @@
   <!-- ========================================================================= -->
   <!-- 1. ACTIVE MEMBERSHIP HERO CARD                                            -->
   <!-- ========================================================================= -->
-  <div class="card" style="background: linear-gradient(135deg, #2A0845 0%, #4B1277 55%, #7B1FA2 100%); color: #FFFFFF; padding: 32px; border-radius: 20px; box-shadow: 0 12px 30px rgba(42, 8, 69, 0.25); position: relative; overflow: hidden;">
+  <div class="card" style="background: linear-gradient(135deg, rgba(14, 19, 16, 0.96) 0%, rgba(20, 29, 22, 0.92) 55%, rgba(166, 240, 56, 0.14) 100%) !important; color: var(--ig-text-primary); padding: 32px; border-radius: 20px; border: 1px solid rgba(166, 240, 56, 0.28) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 24px 50px -18px rgba(0, 0, 0, 0.85); position: relative; overflow: hidden;">
     <!-- Background Watermark Pattern -->
     <div style="position: absolute; right: -20px; bottom: -20px; opacity: 0.08; pointer-events: none;">
-      <i data-lucide="shield-check" style="width: 240px; height: 240px; color: #FFFFFF;"></i>
+      <i data-lucide="shield-check" style="width: 240px; height: 240px; color: var(--ig-accent);"></i>
     </div>
 
     <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 20px; position: relative; z-index: 1;">
@@ -119,18 +119,18 @@
     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px;">
       {% if entitlements %}
         {% for ent in entitlements %}
-          <div class="card" style="padding: 22px; border-radius: 16px; border: 1px solid var(--border-line); display: flex; flex-direction: column; justify-content: space-between; background: #FFFFFF; box-shadow: var(--shadow-sm);">
+          <div class="card" style="padding: 22px; border-radius: 16px; border: 1px solid var(--border-line); display: flex; flex-direction: column; justify-content: space-between; background: rgba(255, 255, 255, 0.04); box-shadow: var(--shadow-sm);">
             <div>
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                 <span class="badge" style="background: rgba(42, 8, 69, 0.08); color: var(--primary-plum); font-size: 10px; font-weight: 700; text-transform: uppercase;">
                   {{ ent.category or 'Facility Service' }}
                 </span>
                 {% if ent.is_unlimited %}
-                  <span class="badge" style="background: #D1FAE5; color: #059669; font-size: 10px; font-weight: 700;">
+                  <span class="badge" style="background: rgba(34, 197, 94, 0.14); color: #4ADE80; font-size: 10px; font-weight: 700;">
                     Unlimited
                   </span>
                 {% else %}
-                  <span class="badge" style="background: #EFF6FF; color: #1D4ED8; font-size: 10px; font-weight: 700;">
+                  <span class="badge" style="background: rgba(56, 189, 248, 0.12); color: #7DD3FC; font-size: 10px; font-weight: 700;">
                     Quota Controlled
                   </span>
                 {% endif %}
@@ -141,8 +141,8 @@
               </h4>
 
               {% if ent.is_unlimited %}
-                <div style="margin: 18px 0 12px 0; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px; text-align: center;">
-                  <div style="display: inline-flex; align-items: center; gap: 8px; color: #059669; font-weight: 800; font-size: 1.1rem;">
+                <div style="margin: 18px 0 12px 0; background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 12px; padding: 14px; text-align: center;">
+                  <div style="display: inline-flex; align-items: center; gap: 8px; color: #4ADE80; font-weight: 800; font-size: 1.1rem;">
                     <i data-lucide="infinity" style="width: 20px; height: 20px;"></i>
                     <span>Unlimited Access</span>
                   </div>
@@ -191,7 +191,7 @@
           </div>
         {% endfor %}
       {% else %}
-        <div class="card" style="padding: 24px; grid-column: 1 / -1; text-align: center; background: #F8FAFC; border: 1px dashed #CBD5E1;">
+        <div class="card" style="padding: 24px; grid-column: 1 / -1; text-align: center; background: rgba(255, 255, 255, 0.035); border: 1px dashed rgba(255, 255, 255, 0.16);">
           <i data-lucide="layers" style="width: 36px; height: 36px; color: var(--text-muted); margin-bottom: 8px;"></i>
           <h4 style="font-weight: 700; color: var(--text-ink); margin: 0 0 4px 0;">No Active Entitlements</h4>
           <p style="font-size: 0.85rem; color: var(--text-muted); margin: 0 0 14px 0;">
@@ -223,13 +223,13 @@
 
     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px;">
       {% for p in plans %}
-        <div class="card" style="padding: 26px; border-radius: 18px; background: #FFFFFF; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--border-line); box-shadow: var(--shadow-sm); transition: transform 0.2s, box-shadow 0.2s;">
+        <div class="card" style="padding: 26px; border-radius: 18px; background: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--border-line); box-shadow: var(--shadow-sm); transition: transform 0.2s, box-shadow 0.2s;">
           <div>
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
               <span class="badge badge-pink" style="font-size: 11px; font-weight: 700; text-transform: uppercase;">
                 {{ p.duration_days }} DAYS &bull; {{ (p.duration_type or 'Monthly')|capitalize }}
               </span>
-              <span class="badge" style="background: rgba(147, 51, 234, 0.1); color: #9333EA; font-weight: 700; font-size: 10px;">
+              <span class="badge" style="background: rgba(166, 240, 56, 0.12); color: var(--ig-accent); font-weight: 700; font-size: 10px;">
                 v{{ p.version or '1.0' }}
               </span>
             </div>
@@ -250,7 +250,7 @@
             </p>
 
             <!-- Entitlements List -->
-            <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 14px; margin-bottom: 20px;">
+            <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 12px; padding: 14px; margin-bottom: 20px;">
               <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">
                 Included Benefits
               </div>
@@ -313,7 +313,7 @@
       <div style="overflow-x: auto;">
         <table style="width: 100%; border-collapse: collapse; font-size: 0.85rem;">
           <thead>
-            <tr style="background: #F8FAFC; border-bottom: 1px solid var(--border-line);">
+            <tr style="background: rgba(255, 255, 255, 0.035); border-bottom: 1px solid var(--border-line);">
               <th style="padding: 10px 14px; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Type</th>
               <th style="padding: 10px 14px; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Details / Reason</th>
               <th style="padding: 10px 14px; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Submission Date</th>
@@ -324,7 +324,7 @@
             {% for r in requests %}
               <tr style="border-bottom: 1px solid var(--border-line);">
                 <td style="padding: 12px 14px; font-weight: 700; color: var(--text-ink);">
-                  <span class="badge" style="background: #EFF6FF; color: #1D4ED8; font-size: 10px; text-transform: uppercase;">
+                  <span class="badge" style="background: rgba(56, 189, 248, 0.12); color: #7DD3FC; font-size: 10px; text-transform: uppercase;">
                     {{ r.request_type }}
                   </span>
                 </td>
@@ -341,11 +341,11 @@
                 </td>
                 <td style="padding: 12px 14px;">
                   {% if r.status == 'approved' %}
-                    <span class="badge" style="background: #D1FAE5; color: #059669; font-weight: 700; font-size: 10px;">Approved</span>
+                    <span class="badge" style="background: rgba(34, 197, 94, 0.14); color: #4ADE80; font-weight: 700; font-size: 10px;">Approved</span>
                   {% elif r.status == 'rejected' %}
-                    <span class="badge" style="background: #FEE2E2; color: #DC2626; font-weight: 700; font-size: 10px;">Rejected</span>
+                    <span class="badge" style="background: rgba(244, 63, 94, 0.14); color: #FDA4AF; font-weight: 700; font-size: 10px;">Rejected</span>
                   {% else %}
-                    <span class="badge" style="background: #FEF3C7; color: #D97706; font-weight: 700; font-size: 10px;">Pending Review</span>
+                    <span class="badge" style="background: rgba(245, 158, 11, 0.14); color: #FCD34D; font-weight: 700; font-size: 10px;">Pending Review</span>
                   {% endif %}
                 </td>
               </tr>
@@ -383,7 +383,7 @@
     </div>
 
     <!-- Order Item Summary -->
-    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 14px; padding: 18px; margin-bottom: 20px;">
+    <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 14px; padding: 18px; margin-bottom: 20px;">
       <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
         <div>
           <h4 id="coPackageName" style="font-family: var(--font-heading); font-size: 1.15rem; font-weight: 800; color: var(--text-ink); margin: 0;">
@@ -408,14 +408,14 @@
         Enhance Your Contract with Add-ons (Optional)
       </label>
       <div style="display: flex; flex-direction: column; gap: 8px;">
-        <label style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px; cursor: pointer;">
+        <label style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 10px; cursor: pointer;">
           <div style="display: flex; align-items: center; gap: 10px;">
             <input type="checkbox" id="addon_locker" value="1000" onchange="recalculateTotal()" style="width: 16px; height: 16px; accent-color: var(--primary-pink);">
             <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-ink);">Permanent Locker Rental (30 Days)</span>
           </div>
           <span style="font-size: 0.85rem; font-weight: 700; color: var(--primary-plum);">+ KES 1,000</span>
         </label>
-        <label style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 10px; cursor: pointer;">
+        <label style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 10px; cursor: pointer;">
           <div style="display: flex; align-items: center; gap: 10px;">
             <input type="checkbox" id="addon_towel" value="500" onchange="recalculateTotal()" style="width: 16px; height: 16px; accent-color: var(--primary-pink);">
             <span style="font-size: 0.85rem; font-weight: 600; color: var(--text-ink);">Daily Fresh Towel Service</span>
@@ -426,7 +426,7 @@
     </div>
 
     <!-- Total Due Calculation -->
-    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #FAF5FF; border-radius: 12px; margin-bottom: 22px; border: 1px solid rgba(147, 51, 234, 0.2);">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: rgba(166, 240, 56, 0.10); border-radius: 12px; margin-bottom: 22px; border: 1px solid rgba(147, 51, 234, 0.2);">
       <span style="font-weight: 700; color: var(--primary-plum); font-size: 0.9rem;">Total Payable (KES)</span>
       <span id="coTotalDue" style="font-family: var(--font-heading); font-size: 1.6rem; font-weight: 800; color: var(--primary-plum);">
         KES 0
@@ -445,7 +445,7 @@
         </label>
 
         <!-- Payment Option 1: Cash at Reception Desk (Recommended) -->
-        <label style="display: block; border: 2px solid var(--primary-pink); background: rgba(236, 72, 153, 0.04); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer;">
+        <label style="display: block; border: 2px solid var(--primary-pink); background: rgba(166, 240, 56, 0.07); border-radius: 12px; padding: 14px 16px; margin-bottom: 10px; cursor: pointer;">
           <div style="display: flex; align-items: flex-start; gap: 12px;">
             <input type="radio" name="payment_method" value="cash" checked style="margin-top: 3px; accent-color: var(--primary-pink);">
             <div>
@@ -461,24 +461,17 @@
         </label>
 
         <!-- Payment Option 2: Safaricom M-Pesa STK Push -->
-        <label style="display: block; border: 1px solid #E2E8F0; background: #F8FAFC; border-radius: 12px; padding: 14px 16px; cursor: pointer;">
+        <label style="display: block; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.035); border-radius: 12px; padding: 14px 16px; cursor: pointer;">
           <div style="display: flex; align-items: flex-start; gap: 12px;">
             <input type="radio" name="payment_method" value="mpesa" style="margin-top: 3px; accent-color: var(--primary-pink);" onchange="toggleMpesaNotice(true)">
             <div style="flex: 1;">
               <div style="display: flex; align-items: center; gap: 8px;">
                 <span style="font-weight: 800; font-size: 0.95rem; color: var(--text-ink);">Safaricom M-Pesa (STK Push)</span>
-                <span class="badge" style="background: #E2E8F0; color: #475569; font-size: 10px; font-weight: 700;">SWIFTA INTEGRATION</span>
+                <span class="badge badge-success" style="font-size: 10px; font-weight: 700;">INSTANT VIA SWIFTA</span>
               </div>
               <p style="font-size: 0.8rem; color: var(--text-muted); margin: 4px 0 0 0; line-height: 1.4;">
-                Direct STK prompt to your Safaricom mobile phone.
+                Receive an instant M-Pesa STK prompt on your phone. Membership activates automatically once PIN is confirmed.
               </p>
-
-              <!-- M-Pesa Advisory Box -->
-              <div id="mpesaAdvisoryBox" style="display: none; margin-top: 10px; background: #FFFBEB; border: 1px solid #FCD34D; border-radius: 8px; padding: 10px;">
-                <div style="font-size: 0.78rem; color: #92400E; line-height: 1.4;">
-                  <strong>Notice:</strong> Automated Swifta M-Pesa gateway connection is currently being scheduled. Please pay with <strong>Physical Cash at the Reception Desk</strong> for immediate confirmation.
-                </div>
-              </div>
             </div>
           </div>
         </label>
@@ -486,7 +479,7 @@
 
       <div style="display: flex; justify-content: flex-end; gap: 10px; padding-top: 16px; border-top: 1px solid var(--border-line);">
         <button type="button" class="btn btn-outline" onclick="closeModal('checkoutModal')">Cancel</button>
-        <button type="submit" class="btn btn-primary" style="font-weight: 700;">
+        <button type="submit" id="coSubmitBtn" class="btn btn-primary" style="font-weight: 700;">
           <i data-lucide="check-circle" style="width: 16px; height: 16px;"></i>
           <span>Confirm &amp; Place Order</span>
         </button>
@@ -525,8 +518,8 @@
         </div>
       </div>
 
-      <div style="background: #EFF6FF; border: 1px solid #BFDBFE; border-radius: 10px; padding: 12px; margin-bottom: 14px;">
-        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #1E40AF; font-weight: 600;">
+      <div style="background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.32); border-radius: 10px; padding: 12px; margin-bottom: 14px;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #7DD3FC; font-weight: 600;">
           <span>Calculated Freeze Duration:</span>
           <span id="calcFreezeDuration" style="font-weight: 800;">0 Days</span>
         </div>
@@ -625,11 +618,31 @@ function recalculateTotal() {
 }
 
 function toggleMpesaNotice(isMpesa) {
-  const box = document.getElementById('mpesaAdvisoryBox');
-  if (box) {
-    box.style.display = isMpesa ? 'block' : 'none';
+  const submitBtn = document.getElementById('coSubmitBtn');
+  if (submitBtn) {
+    submitBtn.innerHTML = isMpesa
+      ? '<i data-lucide="smartphone" style="width: 16px; height: 16px;"></i><span>Proceed to M-Pesa PIN</span>'
+      : '<i data-lucide="check-circle" style="width: 16px; height: 16px;"></i><span>Confirm &amp; Place Order</span>';
+    if (window.lucide) lucide.createIcons();
   }
 }
+
+document.getElementById('checkoutSubmitForm').addEventListener('submit', function(e) {
+  const selectedMethod = document.querySelector('input[name="payment_method"]:checked');
+  if (selectedMethod && selectedMethod.value === 'mpesa') {
+    e.preventDefault();
+    const planId = document.getElementById('formTargetPlanId').value;
+    const planName = document.getElementById('coPackageName').innerText;
+    closeModal('checkoutModal');
+    openMpesaCheckoutModal({
+      reference_type: 'membership',
+      plan_id: planId,
+      title: planName,
+      amount: selectedBasePrice,
+      notes: document.getElementById('formReasonNotes').value
+    });
+  }
+});
 
 // Watch payment mode radios
 document.querySelectorAll('input[name="payment_method"]').forEach(radio => {

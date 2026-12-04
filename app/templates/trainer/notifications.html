@@ -32,7 +32,7 @@
     {% if announcements %}
       <div style="display: flex; flex-direction: column; gap: 12px;">
         {% for a in announcements %}
-          <div style="background: #F8FAFC; border: 1px solid var(--fp-border-subtle); border-radius: 10px; padding: 14px;">
+          <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid var(--fp-border-subtle); border-radius: 10px; padding: 14px;">
             <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
               <strong style="color: var(--fp-ink); font-size: 0.92rem;">{{ a.title }}</strong>
               <span class="badge-neutral" style="font-size: 0.7rem;">{{ a.created_at[:10] if a.created_at else 'Recent' }}</span>
@@ -56,7 +56,7 @@
     {% if notifications %}
       <div style="display: flex; flex-direction: column; gap: 10px;">
         {% for n in notifications %}
-          <div style="background: #F8FAFC; border: 1px solid var(--fp-border-subtle); border-radius: 10px; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
+          <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid var(--fp-border-subtle); border-radius: 10px; padding: 12px; display: flex; justify-content: space-between; align-items: center;">
             <div>
               <strong style="font-size: 0.88rem; color: var(--fp-ink); display: block;">{{ n.title }}</strong>
               <p style="margin: 2px 0 0; font-size: 0.8rem; color: var(--fp-muted);">{{ n.message }}</p>

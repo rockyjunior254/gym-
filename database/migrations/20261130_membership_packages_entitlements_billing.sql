@@ -37,6 +37,10 @@ CREATE TABLE IF NOT EXISTS public.services (
 -- Ensure all new columns exist on public.services
 DO $$
 BEGIN
+    ALTER TABLE public.services ADD COLUMN IF NOT EXISTS slug TEXT;
+    ALTER TABLE public.services ADD COLUMN IF NOT EXISTS category TEXT DEFAULT 'Facility Access';
+    ALTER TABLE public.services ADD COLUMN IF NOT EXISTS sort_order INTEGER DEFAULT 0;
+    ALTER TABLE public.services ADD COLUMN IF NOT EXISTS is_published BOOLEAN DEFAULT TRUE;
     ALTER TABLE public.services ADD COLUMN IF NOT EXISTS booking_required BOOLEAN DEFAULT FALSE;
     ALTER TABLE public.services ADD COLUMN IF NOT EXISTS max_capacity INTEGER;
     ALTER TABLE public.services ADD COLUMN IF NOT EXISTS cancellation_lead_hours INTEGER DEFAULT 2;
@@ -238,8 +242,8 @@ CREATE TABLE IF NOT EXISTS public.invoice_items (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Payments (Cash and M-Pesa tracking)
-CREATE TABLE IF NOT EXISTS public.payments (
+-- Billing Payments (Cash and M-Pesa tracking — separate from public.payments compatibility view)
+CREATE TABLE IF NOT EXISTS public.billing_payments (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     receipt_number TEXT UNIQUE NOT NULL,
     invoice_id UUID REFERENCES public.invoices(id) ON DELETE SET NULL,
@@ -262,7 +266,7 @@ CREATE TABLE IF NOT EXISTS public.payments (
 -- Physical Cash Collection Records (Detailed receipt verification)
 CREATE TABLE IF NOT EXISTS public.cash_collection_records (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    payment_id UUID NOT NULL REFERENCES public.payments(id) ON DELETE CASCADE,
+    payment_id UUID NOT NULL REFERENCES public.billing_payments(id) ON DELETE CASCADE,
     invoice_id UUID NOT NULL REFERENCES public.invoices(id) ON DELETE CASCADE,
     collected_amount NUMERIC(10, 2) NOT NULL,
     received_by UUID NOT NULL REFERENCES public.profiles(id),
@@ -274,7 +278,7 @@ CREATE TABLE IF NOT EXISTS public.cash_collection_records (
 -- M-Pesa Provider Transactions (Prepared for Swifta STK Push Integration)
 CREATE TABLE IF NOT EXISTS public.mpesa_transactions (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    payment_id UUID REFERENCES public.payments(id) ON DELETE SET NULL,
+    payment_id UUID REFERENCES public.billing_payments(id) ON DELETE SET NULL,
     invoice_id UUID REFERENCES public.invoices(id) ON DELETE SET NULL,
     member_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
     phone_number TEXT NOT NULL,
@@ -389,7 +393,7 @@ CREATE TABLE IF NOT EXISTS public.service_bookings (
 -- =============================================================================
 CREATE INDEX IF NOT EXISTS idx_memberships_member_status ON public.memberships(member_id, status);
 CREATE INDEX IF NOT EXISTS idx_invoices_member_status ON public.invoices(member_id, status);
-CREATE INDEX IF NOT EXISTS idx_payments_invoice ON public.payments(invoice_id);
+CREATE INDEX IF NOT EXISTS idx_billing_payments_invoice ON public.billing_payments(invoice_id);
 CREATE INDEX IF NOT EXISTS idx_entitlement_grants_member_service ON public.entitlement_grants(member_id, service_id, status);
 CREATE INDEX IF NOT EXISTS idx_entitlement_ledger_grant ON public.entitlement_ledger(grant_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_service_bookings_member_date ON public.service_bookings(member_id, booking_date);

@@ -7,7 +7,7 @@
 <div style="display: flex; flex-direction: column; gap: 24px;">
 
   <!-- Standard 72-Hour Gear Borrowing Policy Banner -->
-  <div class="card" style="background: linear-gradient(135deg, var(--primary-plum-dark) 0%, var(--primary-plum) 100%); color: #FFFFFF; padding: 26px 30px; border-radius: 16px;">
+  <div class="card" style="background: linear-gradient(135deg, #0E1310 0%, #141C16 65%, rgba(166, 240, 56, 0.14) 100%) !important; border: 1px solid rgba(166, 240, 56, 0.28) !important; color: var(--ig-text-primary); padding: 26px 30px; border-radius: 16px;">
     <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
       <div style="display: flex; align-items: center; gap: 18px;">
         <div style="width: 52px; height: 52px; border-radius: 14px; background: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; color: #FFFFFF; flex-shrink: 0;">
@@ -123,7 +123,7 @@
     {% if equipment %}
       <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px;">
         {% for eq in equipment %}
-          <div class="card" style="padding: 22px; border-radius: 14px; background: #FFFFFF; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--border-line);">
+          <div class="card" style="padding: 22px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--border-line);">
             <div>
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                 <span class="badge badge-lavender">

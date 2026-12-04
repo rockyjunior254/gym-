@@ -1,0 +1,1194 @@
+/* ==========================================================================
+   DONN'S FITNESS — IRONGLASS DARK LIQUID GLASS DESIGN SYSTEM
+   Obsidian Surfaces, Dark Concrete Elevations, Liquid Glass & Volt Lime Accents
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Outfit:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  /* ------------------------------------------------------------------------
+     1. OFFICIAL IRONGLASS DESIGN TOKENS
+     ------------------------------------------------------------------------ */
+  /* Obsidian canvas */
+  --ig-bg-canvas: #080A09;
+  --ig-bg-elevated: #0E1310;
+  --ig-bg-concrete: #121714;
+  --ig-bg-surface-2: #161C18;
+
+  /* Liquid glass */
+  --ig-glass-blur: 20px;
+  --ig-glass-opacity: 0.055;
+  --ig-glass-border-opacity: 0.12;
+  --ig-glass-highlight-opacity: 0.16;
+  --ig-divider: rgba(255, 255, 255, 0.07);
+
+  /* Typography */
+  --ig-text-primary: #F4F6F5;
+  --ig-text-secondary: #A1ABA5;
+  --ig-text-muted: #6C7771;
+
+  --ig-font-display: 'Outfit', system-ui, sans-serif;
+  --ig-font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --ig-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Athletic accent */
+  --ig-accent: #A6F038;
+  --ig-accent-hover: #B9F858;
+  --ig-accent-rgb: 166, 240, 56;
+  --ig-accent-ink: #070A05;
+
+  /* Semantic colours */
+  --ig-status-active: #22C55E;
+  --ig-status-warning: #F59E0B;
+  --ig-status-danger: #F43F5E;
+  --ig-status-info: #38BDF8;
+
+  /* Shape and motion */
+  --ig-radius-panel: 18px;
+  --ig-radius-control: 10px;
+  --ig-radius-pill: 9999px;
+  --ig-ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ------------------------------------------------------------------------
+     2. CENTRALIZED MAPPING ONTO EXISTING SYSTEM VARIABLES
+     ------------------------------------------------------------------------ */
+  --bg-main: var(--ig-bg-canvas);
+  --bg-secondary: var(--ig-bg-elevated);
+  --bg-card: var(--ig-bg-elevated);
+  --bg-surface: var(--ig-bg-elevated);
+  --bg-surface-alt: var(--ig-bg-concrete);
+  --bg-pearl: var(--ig-bg-canvas);
+  --bg-blush: rgba(var(--ig-accent-rgb), 0.08);
+  --bg-hover: rgba(255, 255, 255, 0.05);
+
+  --text-ink: var(--ig-text-primary);
+  --text-main: var(--ig-text-primary);
+  --text-secondary: var(--ig-text-secondary);
+  --text-muted: var(--ig-text-muted);
+  --text-white: #FFFFFF;
+
+  --brand-primary: var(--ig-accent);
+  --brand-primary-hover: var(--ig-accent-hover);
+  --brand-accent: var(--ig-accent);
+  --brand-accent-hover: var(--ig-accent-hover);
+
+  --primary-plum: var(--ig-accent);
+  --primary-plum-dark: #8BD41E;
+  --primary-plum-hover: var(--ig-accent-hover);
+  --primary-plum-active: #7AC412;
+  --primary-plum-soft: rgba(var(--ig-accent-rgb), 0.12);
+  --primary-plum-tint: rgba(var(--ig-accent-rgb), 0.14);
+  --primary-plum-glow: rgba(var(--ig-accent-rgb), 0.25);
+
+  --primary-lavender: #84CC16;
+  --primary-lavender-light: var(--ig-accent-hover);
+  --primary-lavender-hover: var(--ig-accent);
+  --primary-lavender-active: #65A30D;
+  --primary-lavender-soft: rgba(var(--ig-accent-rgb), 0.10);
+  --primary-lavender-tint: rgba(var(--ig-accent-rgb), 0.12);
+  --primary-lavender-glow: rgba(var(--ig-accent-rgb), 0.28);
+
+  --primary-pink: var(--ig-accent);
+  --primary-pink-hover: var(--ig-accent-hover);
+  --primary-pink-active: #84CC16;
+  --primary-pink-light: rgba(var(--ig-accent-rgb), 0.14);
+  --primary-pink-soft: rgba(var(--ig-accent-rgb), 0.11);
+  --primary-pink-tint: rgba(var(--ig-accent-rgb), 0.14);
+  --primary-pink-glow: rgba(var(--ig-accent-rgb), 0.26);
+
+  --primary-forest: var(--ig-accent);
+  --primary-forest-hover: var(--ig-accent-hover);
+  --primary-forest-tint: rgba(var(--ig-accent-rgb), 0.12);
+  --primary-lime: var(--ig-accent);
+  --secondary-lime: var(--ig-accent-hover);
+  --lime-glow: rgba(var(--ig-accent-rgb), 0.28);
+  --lime-muted: rgba(var(--ig-accent-rgb), 0.12);
+  --border-lime: rgba(var(--ig-accent-rgb), 0.32);
+
+  --secondary-plum: var(--ig-accent);
+  --secondary-lavender: #94A3B8;
+  --secondary-lavender-hover: var(--ig-text-primary);
+  --secondary-purple: #A78BFA;
+
+  --border-line: rgba(255, 255, 255, 0.10);
+  --border-color: rgba(255, 255, 255, 0.10);
+  --border-subtle: rgba(255, 255, 255, 0.065);
+  --border-active: rgba(var(--ig-accent-rgb), 0.35);
+  --border-hover: rgba(var(--ig-accent-rgb), 0.50);
+
+  --color-success: #22C55E;
+  --color-success-tint: rgba(34, 197, 94, 0.14);
+  --color-success-bg: rgba(34, 197, 94, 0.14);
+  --color-warning: #F59E0B;
+  --color-warning-text: #FCD34D;
+  --color-warning-tint: rgba(245, 158, 11, 0.14);
+  --color-warning-bg: rgba(245, 158, 11, 0.14);
+  --color-danger: #F43F5E;
+  --color-danger-tint: rgba(244, 63, 94, 0.14);
+  --color-danger-bg: rgba(244, 63, 94, 0.14);
+  --color-info: #38BDF8;
+  --color-info-tint: rgba(56, 189, 248, 0.14);
+  --color-info-bg: rgba(56, 189, 248, 0.14);
+
+  /* FitPulse / Portal Legacy Mappings */
+  --fp-bg: var(--ig-bg-canvas);
+  --fp-surface: var(--ig-bg-elevated);
+  --fp-surface-alt: var(--ig-bg-concrete);
+  --fp-ink: var(--ig-text-primary);
+  --fp-muted: var(--ig-text-secondary);
+  --fp-lime: var(--ig-accent);
+  --fp-lime-dark: #84CC16;
+  --fp-lime-hover: var(--ig-accent-hover);
+  --fp-coral: #F43F5E;
+  --fp-sand: rgba(255, 255, 255, 0.06);
+  --fp-border: rgba(255, 255, 255, 0.10);
+  --fp-border-subtle: rgba(255, 255, 255, 0.06);
+  --fp-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 18px 42px -18px rgba(0, 0, 0, 0.72);
+  --fp-radius: var(--ig-radius-panel);
+
+  /* Gradients */
+  --gradient-signature: radial-gradient(ellipse 60% 45% at 88% 85%, rgba(var(--ig-accent-rgb), 0.10) 0%, transparent 70%),
+                        radial-gradient(ellipse 45% 40% at 10% 10%, rgba(var(--ig-accent-rgb), 0.06) 0%, transparent 65%),
+                        var(--ig-bg-canvas);
+  --gradient-plum: linear-gradient(135deg, var(--ig-accent) 0%, #8CE01F 100%);
+  --gradient-lavender: linear-gradient(135deg, var(--ig-accent-hover) 0%, var(--ig-accent) 100%);
+  --gradient-pink: linear-gradient(135deg, var(--ig-accent) 0%, #8CE01F 100%);
+  --gradient-forest: linear-gradient(135deg, var(--ig-accent) 0%, #8CE01F 100%);
+  --gradient-soft: linear-gradient(145deg, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
+  --gradient-hero-dark: linear-gradient(135deg, #0E1310 0%, #080A09 100%);
+
+  /* Typography */
+  --font-heading: var(--ig-font-display);
+  --font-body: var(--ig-font-body);
+  --font-mono: var(--ig-font-mono);
+
+  /* Radius & Shadows */
+  --radius-card: var(--ig-radius-panel);
+  --radius-panel: var(--ig-radius-panel);
+  --radius-btn: var(--ig-radius-control);
+  --radius-nav: 11px;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 16px 38px -18px rgba(0, 0, 0, 0.72);
+  --shadow-elevated: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 24px 52px -18px rgba(0, 0, 0, 0.85);
+  --shadow-dropdown: 0 16px 40px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --shadow-pink: 0 8px 24px -6px rgba(var(--ig-accent-rgb), 0.35);
+
+  color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   3. BASE CANVAS, ATMOSPHERE & TYPOGRAPHY
+   -------------------------------------------------------------------------- */
+html, body {
+  background-color: var(--ig-bg-canvas) !important;
+  color: var(--ig-text-primary) !important;
+  font-family: var(--ig-font-body) !important;
+}
+
+body.public-body,
+.app-main,
+.fp-main-wrap {
+  background-color: var(--ig-bg-canvas) !important;
+  background-image:
+    radial-gradient(ellipse 55% 45% at 88% 85%, rgba(var(--ig-accent-rgb), 0.10) 0%, transparent 70%),
+    radial-gradient(ellipse 45% 40% at 10% 10%, rgba(var(--ig-accent-rgb), 0.06) 0%, transparent 65%),
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.025) 0%, transparent 55%) !important;
+  background-attachment: fixed;
+  color: var(--ig-text-primary) !important;
+}
+
+h1, h2, h3, h4, h5, h6,
+.kpi-value, .fp-kpi-val, .hero-display-title, .section-title {
+  font-family: var(--ig-font-display) !important;
+  color: var(--ig-text-primary) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+p, li, td, label, input, select, textarea, button {
+  font-family: var(--ig-font-body);
+}
+
+code, pre, .mono, .receipt-num {
+  font-family: var(--ig-font-mono) !important;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.02);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(var(--ig-accent-rgb), 0.45);
+}
+
+/* --------------------------------------------------------------------------
+   4. LIQUID-GLASS & ELEVATED PANELS
+   -------------------------------------------------------------------------- */
+.ig-glass-panel,
+.card,
+.fp-card,
+.kpi-card,
+.fp-kpi,
+.bento-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.022) 100%) !important;
+  backdrop-filter: blur(var(--ig-glass-blur)) saturate(135%);
+  -webkit-backdrop-filter: blur(var(--ig-glass-blur)) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  border-radius: var(--ig-radius-panel) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 18px 42px -18px rgba(0, 0, 0, 0.72) !important;
+  color: var(--ig-text-primary) !important;
+  transition: transform 0.25s var(--ig-ease-settle), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.card:hover,
+.fp-card:hover,
+.kpi-card:hover,
+.fp-kpi:hover,
+.bento-card:hover {
+  border-color: rgba(var(--ig-accent-rgb), 0.28) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 22px 48px -18px rgba(0, 0, 0, 0.82),
+    0 0 24px -10px rgba(var(--ig-accent-rgb), 0.12) !important;
+}
+
+.card.card-elevated {
+  background: linear-gradient(145deg, rgba(18, 23, 20, 0.94) 0%, rgba(12, 16, 13, 0.92) 100%) !important;
+  border: 1px solid rgba(var(--ig-accent-rgb), 0.22) !important;
+}
+
+.kpi-icon {
+  background: rgba(var(--ig-accent-rgb), 0.12) !important;
+  color: var(--ig-accent) !important;
+  border: 1px solid rgba(var(--ig-accent-rgb), 0.22) !important;
+}
+
+.kpi-value, .fp-kpi-val {
+  color: var(--ig-text-primary) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   5. SIDEBARS & TOPBARS (ADMIN, TRAINER, TRAINEE PORTALS)
+   -------------------------------------------------------------------------- */
+.app-shell, .fp-shell {
+  background-color: var(--ig-bg-canvas) !important;
+}
+
+.app-sidebar, .fp-sidebar {
+  background: linear-gradient(180deg, rgba(14, 19, 16, 0.96) 0%, rgba(8, 10, 9, 0.98) 100%) !important;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 12px 0 36px rgba(0, 0, 0, 0.45);
+}
+
+.sidebar-header, .fp-sidebar-header {
+  border-bottom: 1px solid var(--ig-divider) !important;
+}
+
+.sidebar-brand-name, .fp-brand-title {
+  color: var(--ig-text-primary) !important;
+  font-family: var(--ig-font-display) !important;
+  letter-spacing: -0.02em !important;
+}
+
+.fp-brand-badge {
+  background: rgba(var(--ig-accent-rgb), 0.12) !important;
+  color: var(--ig-accent) !important;
+  border: 1px solid rgba(var(--ig-accent-rgb), 0.30) !important;
+}
+
+.sidebar-collapse-btn {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  color: var(--ig-text-secondary) !important;
+}
+
+.sidebar-collapse-btn:hover {
+  background: rgba(var(--ig-accent-rgb), 0.14) !important;
+  color: var(--ig-accent) !important;
+  border-color: rgba(var(--ig-accent-rgb), 0.35) !important;
+}
+
+.sidebar-section-title, .fp-nav-group-title {
+  color: var(--ig-text-muted) !important;
+}
+
+.sidebar-link, .fp-nav-link {
+  color: var(--ig-text-secondary) !important;
+  border: 1px solid transparent !important;
+}
+
+.sidebar-link:hover, .fp-nav-link:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--ig-text-primary) !important;
+}
+
+.sidebar-link.active, .fp-nav-link.active {
+  background: rgba(var(--ig-accent-rgb), 0.11) !important;
+  color: var(--ig-accent) !important;
+  border: 1px solid rgba(var(--ig-accent-rgb), 0.28) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.fp-sidebar-coach, .fp-sidebar-athlete {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+
+.fp-coach-avatar, .fp-athlete-avatar, .user-avatar-circle {
+  background: var(--ig-accent) !important;
+  color: var(--ig-accent-ink) !important;
+  font-weight: 800 !important;
+}
+
+/* Topbars */
+.app-topbar, .fp-topbar {
+  background: rgba(8, 10, 9, 0.78) !important;
+  backdrop-filter: blur(20px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+.user-profile-pill {
+  background: rgba(255, 255, 255, 0.045) !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+}
+
+.user-profile-pill:hover {
+  border-color: rgba(var(--ig-accent-rgb), 0.35) !important;
+}
+
+.breadcrumb a {
+  color: var(--ig-text-secondary) !important;
+}
+.breadcrumb a:hover {
+  color: var(--ig-accent) !important;
+}
+.breadcrumb-current {
+  color: var(--ig-text-primary) !important;
+}
+
+/* --------------------------------------------------------------------------
+   6. BUTTON SYSTEM (VOLT LIME PRIMARY, FROSTED SECONDARY, SEMANTIC DANGER)
+   -------------------------------------------------------------------------- */
+.btn, .fp-btn-primary, .fp-btn-dark, .fp-btn-outline, .fp-btn-coral {
+  border-radius: var(--ig-radius-control) !important;
+  font-family: var(--ig-font-body) !important;
+  font-weight: 700 !important;
+  transition: all 0.2s var(--ig-ease-settle) !important;
+}
+
+.btn-primary, .fp-btn-primary, .fp-btn-lime, .btn-neon {
+  background: var(--ig-accent) !important;
+  color: var(--ig-accent-ink) !important;
+  border: 1px solid rgba(var(--ig-accent-rgb), 0.9) !important;
+  box-shadow: 0 8px 22px -6px rgba(var(--ig-accent-rgb), 0.42) !important;
+}
+
+.btn-primary:hover, .fp-btn-primary:hover, .fp-btn-lime:hover, .btn-neon:hover {
+  background: var(--ig-accent-hover) !important;
+  color: var(--ig-accent-ink) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 26px -6px rgba(var(--ig-accent-rgb), 0.55) !important;
+}
+
+.btn-secondary, .fp-btn-dark, .btn-glass {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: var(--ig-text-primary) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(12px);
+}
+
+.btn-secondary:hover, .fp-btn-dark:hover, .btn-glass:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(var(--ig-accent-rgb), 0.4) !important;
+  color: var(--ig-accent) !important;
+}
+
+.btn-outline, .fp-btn-outline {
+  background: rgba(255, 255, 255, 0.03) !important;
+  color: var(--ig-text-primary) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
+.btn-outline:hover, .fp-btn-outline:hover {
+  background: rgba(var(--ig-accent-rgb), 0.10) !important;
+  border-color: rgba(var(--ig-accent-rgb), 0.35) !important;
+  color: var(--ig-accent) !important;
+}
+
+.btn-danger, .fp-btn-coral {
+  background: rgba(244, 63, 94, 0.16) !important;
+  color: #FDA4AF !important;
+  border: 1px solid rgba(244, 63, 94, 0.38) !important;
+}
+
+.btn-danger:hover, .fp-btn-coral:hover {
+  background: var(--ig-status-danger) !important;
+  color: #FFFFFF !important;
+}
+
+/* --------------------------------------------------------------------------
+   7. STATUS BADGES (ACCESSIBLE SEMANTIC COLOURS)
+   -------------------------------------------------------------------------- */
+.badge {
+  border-radius: var(--ig-radius-pill);
+  font-weight: 700;
+}
+
+.badge-pink, .badge-plum, .fp-badge-lime, .badge-lime, .badge-forest {
+  background: rgba(var(--ig-accent-rgb), 0.13) !important;
+  color: var(--ig-accent) !important;
+  border: 1px solid rgba(var(--ig-accent-rgb), 0.32) !important;
+}
+
+.badge-success, .badge-active, .badge-confirmed, .badge-verified, .badge-present {
+  background: rgba(34, 197, 94, 0.14) !important;
+  color: #4ADE80 !important;
+  border: 1px solid rgba(34, 197, 94, 0.32) !important;
+}
+
+.badge-warning, .badge-pending {
+  background: rgba(245, 158, 11, 0.14) !important;
+  color: #FCD34D !important;
+  border: 1px solid rgba(245, 158, 11, 0.34) !important;
+}
+
+.badge-danger, .badge-cancelled, .badge-denied, .badge-reversed, .fp-badge-coral {
+  background: rgba(244, 63, 94, 0.14) !important;
+  color: #FDA4AF !important;
+  border: 1px solid rgba(244, 63, 94, 0.34) !important;
+}
+
+.badge-info, .badge-cyan, .badge-lavender {
+  background: rgba(56, 189, 248, 0.14) !important;
+  color: #7DD3FC !important;
+  border: 1px solid rgba(56, 189, 248, 0.30) !important;
+}
+
+.badge-neutral, .badge-slate, .fp-badge-slate {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: var(--ig-text-secondary) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+/* --------------------------------------------------------------------------
+   8. FORMS, INPUTS, SELECTS & FOCUS RINGS
+   -------------------------------------------------------------------------- */
+.form-label {
+  color: var(--ig-text-secondary) !important;
+  font-weight: 600;
+}
+
+.form-control,
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="tel"],
+input[type="date"],
+input[type="time"],
+input[type="search"],
+input[type="url"],
+select,
+textarea {
+  background: rgba(18, 23, 20, 0.92) !important;
+  color: var(--ig-text-primary) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: var(--ig-radius-control) !important;
+  color-scheme: dark;
+}
+
+.form-control::placeholder,
+input::placeholder,
+textarea::placeholder {
+  color: var(--ig-text-muted) !important;
+}
+
+.form-control:focus,
+input:focus,
+select:focus,
+textarea:focus {
+  background: #141A16 !important;
+  border-color: rgba(var(--ig-accent-rgb), 0.65) !important;
+  box-shadow: 0 0 0 3px rgba(var(--ig-accent-rgb), 0.16) !important;
+  outline: none !important;
+}
+
+select option {
+  background: #0E1310 !important;
+  color: #F4F6F5 !important;
+}
+
+/* --------------------------------------------------------------------------
+   9. DATA TABLES & ACTION MENUS
+   -------------------------------------------------------------------------- */
+.table-responsive, .table-container {
+  background: transparent !important;
+  border-color: var(--ig-divider) !important;
+}
+
+table, .table, .table-custom, .table-modern {
+  color: var(--ig-text-primary) !important;
+}
+
+table thead tr, .table th, .table-custom th, .table-modern th {
+  background: rgba(255, 255, 255, 0.035) !important;
+  color: var(--ig-text-secondary) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+
+table td, .table td, .table-custom td, .table-modern td {
+  border-bottom: 1px solid var(--ig-divider) !important;
+  color: var(--ig-text-primary);
+}
+
+table tbody tr:hover, .table tbody tr:hover, .table-custom tbody tr:hover {
+  background: rgba(255, 255, 255, 0.03) !important;
+}
+
+.table-action-btn {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: var(--ig-text-secondary) !important;
+}
+.table-action-btn:hover {
+  border-color: rgba(var(--ig-accent-rgb), 0.4) !important;
+  color: var(--ig-accent) !important;
+}
+
+.table-dropdown-menu,
+.chart-palette-popover {
+  background: rgba(14, 19, 16, 0.97) !important;
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: var(--shadow-dropdown) !important;
+  color: var(--ig-text-primary) !important;
+}
+
+.table-dropdown-item,
+.chart-palette-option {
+  color: var(--ig-text-secondary) !important;
+}
+
+.table-dropdown-item:hover,
+.chart-palette-option:hover {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: var(--ig-text-primary) !important;
+}
+
+.chart-palette-btn {
+  background: rgba(var(--ig-accent-rgb), 0.10) !important;
+  border: 1px solid rgba(var(--ig-accent-rgb), 0.28) !important;
+  color: var(--ig-accent) !important;
+}
+
+.chart-palette-btn:hover {
+  background: var(--ig-accent) !important;
+  color: var(--ig-accent-ink) !important;
+}
+
+/* --------------------------------------------------------------------------
+   10. MODALS, FLASH ALERTS & PORTAL TABS
+   -------------------------------------------------------------------------- */
+.modal-overlay, .fp-modal-backdrop {
+  background: rgba(4, 6, 5, 0.76) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+.modal-box {
+  background: linear-gradient(145deg, rgba(18, 24, 20, 0.96) 0%, rgba(11, 15, 13, 0.98) 100%) !important;
+  backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 28px 60px rgba(0, 0, 0, 0.85) !important;
+  color: var(--ig-text-primary) !important;
+}
+
+.flash-message {
+  background: rgba(14, 19, 16, 0.95) !important;
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-left: 4px solid var(--ig-accent) !important;
+  color: var(--ig-text-primary) !important;
+}
+
+.tab-btn {
+  color: var(--ig-text-secondary) !important;
+}
+.tab-btn:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--ig-text-primary) !important;
+}
+.tab-btn.active {
+  background: rgba(var(--ig-accent-rgb), 0.12) !important;
+  color: var(--ig-accent) !important;
+  border: 1px solid rgba(var(--ig-accent-rgb), 0.30) !important;
+}
+
+/* --------------------------------------------------------------------------
+   11. PUBLIC WEBSITE (NAVBAR, HERO, SECTIONS, MARQUEE & FOOTER)
+   -------------------------------------------------------------------------- */
+.navbar.public-nav {
+  background: rgba(8, 10, 9, 0.78) !important;
+  backdrop-filter: blur(20px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45) !important;
+}
+
+.navbar.public-nav .nav-link {
+  color: var(--ig-text-secondary) !important;
+}
+
+.navbar.public-nav .nav-link:hover,
+.navbar.public-nav .nav-link.active {
+  color: var(--ig-accent) !important;
+  background: rgba(var(--ig-accent-rgb), 0.10) !important;
+}
+
+.navbar.public-nav .nav-toggle {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: var(--ig-text-primary) !important;
+}
+
+@media (max-width: 1080px) {
+  .nav-links-wrap {
+    background: rgba(14, 19, 16, 0.98) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+  }
+}
+
+.hero {
+  background:
+    radial-gradient(ellipse 55% 45% at 85% 25%, rgba(var(--ig-accent-rgb), 0.14) 0%, transparent 65%),
+    radial-gradient(ellipse 45% 40% at 10% 80%, rgba(var(--ig-accent-rgb), 0.07) 0%, transparent 65%),
+    var(--ig-bg-canvas) !important;
+  border-bottom: 1px solid var(--ig-divider) !important;
+}
+
+.hero-overlay {
+  background:
+    radial-gradient(circle at 75% 30%, rgba(var(--ig-accent-rgb), 0.14) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(8, 10, 9, 0.55) 0%, rgba(8, 10, 9, 0.94) 100%) !important;
+}
+
+.hero-floating-card {
+  background: rgba(14, 19, 16, 0.88) !important;
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(var(--ig-accent-rgb), 0.28) !important;
+  color: var(--ig-text-primary) !important;
+}
+
+.text-stroke-title {
+  -webkit-text-stroke: 1.5px var(--ig-accent) !important;
+}
+
+.marquee-ribbon {
+  background: var(--ig-accent) !important;
+  color: var(--ig-accent-ink) !important;
+  box-shadow: 0 6px 26px rgba(var(--ig-accent-rgb), 0.22) !important;
+}
+
+.section-pearl, .section-main, .section-cloud, .section-blush, .section-signature {
+  background: transparent !important;
+}
+
+.public-footer {
+  background: rgba(10, 13, 11, 0.96) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.09) !important;
+  color: var(--ig-text-secondary) !important;
+}
+
+.public-footer h4 {
+  color: var(--ig-text-primary) !important;
+}
+
+.public-footer a {
+  color: var(--ig-text-secondary) !important;
+}
+
+.public-footer a:hover {
+  color: var(--ig-accent) !important;
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Keep printable receipts crisp when printed */
+@media print {
+  body, .modal-box, #printableReceiptArea {
+    background: #FFFFFF !important;
+    color: #111827 !important;
+  }
+}
+
+/* ==========================================================================
+   12. IRONGLASS COMPACT AUTHENTICATION PAGES (LOGIN & REGISTRATION)
+   ========================================================================== */
+.ig-auth-body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--ig-bg-canvas) !important;
+  background-image:
+    radial-gradient(ellipse 55% 45% at 88% 85%, rgba(var(--ig-accent-rgb), 0.13) 0%, transparent 70%),
+    radial-gradient(ellipse 45% 40% at 10% 10%, rgba(var(--ig-accent-rgb), 0.08) 0%, transparent 65%) !important;
+  overflow-x: hidden;
+}
+
+.ig-auth-topbar {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ig-auth-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+}
+
+.ig-auth-crest {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--ig-accent);
+  color: var(--ig-accent-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 1.05rem;
+  box-shadow: 0 4px 14px rgba(var(--ig-accent-rgb), 0.35);
+}
+
+.ig-auth-brand-text {
+  font-family: var(--ig-font-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--ig-text-primary);
+  letter-spacing: -0.02em;
+}
+
+.ig-auth-brand-text span {
+  color: var(--ig-accent);
+}
+
+.ig-auth-main {
+  flex: 1 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px 36px;
+}
+
+.ig-auth-container {
+  width: 100%;
+  margin: 0 auto;
+}
+
+.ig-auth-card {
+  padding: 32px 30px !important;
+  border-radius: 20px !important;
+  background: linear-gradient(145deg, rgba(18, 24, 20, 0.94) 0%, rgba(11, 15, 13, 0.96) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+
+.ig-auth-card-header {
+  text-align: center;
+  margin-bottom: 22px;
+}
+
+.ig-auth-logo {
+  height: 40px;
+  width: auto;
+  margin: 0 auto 12px;
+  display: block;
+}
+
+.ig-auth-title {
+  font-family: var(--ig-font-display) !important;
+  font-size: clamp(1.55rem, 3.5vw, 1.95rem) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  margin: 0 0 6px 0 !important;
+  color: var(--ig-text-primary) !important;
+}
+
+.ig-auth-subtitle {
+  font-size: 0.88rem !important;
+  color: var(--ig-text-secondary) !important;
+  margin: 0 auto;
+  line-height: 1.45;
+}
+
+.ig-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ig-password-wrap .form-control {
+  padding-right: 42px;
+}
+
+.ig-password-toggle {
+  position: absolute;
+  right: 10px;
+  background: transparent;
+  border: none;
+  color: var(--ig-text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ig-password-toggle:hover {
+  color: var(--ig-accent);
+}
+
+.ig-auth-inline-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--ig-accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ig-auth-inline-link:hover {
+  text-decoration: underline;
+}
+
+.ig-turnstile-wrap {
+  margin: 14px 0;
+  display: flex;
+  justify-content: center;
+  min-height: 65px;
+  overflow: hidden;
+  max-width: 100%;
+}
+
+.ig-auth-footer-links {
+  text-align: center;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ig-divider);
+}
+
+.ig-auth-footer-links p {
+  font-size: 0.85rem;
+  color: var(--ig-text-secondary);
+  margin: 0;
+}
+
+.ig-auth-footer-links a {
+  color: var(--ig-accent);
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   13. COMPLETE MOBILE & TABLET RESPONSIVENESS (320px TO 1440px)
+   ========================================================================== */
+html, body {
+  overflow-x: hidden !important;
+  max-width: 100vw;
+}
+
+.ig-member-hero-grid {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 20px;
+}
+
+.ig-kpi-2x2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ig-split-2-1 {
+  display: grid;
+  grid-template-columns: 2fr minmax(0, 1fr);
+  gap: 20px;
+}
+
+.ig-split-1-1 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.ig-split-trainer {
+  display: grid;
+  grid-template-columns: 1.4fr minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+canvas {
+  max-width: 100% !important;
+}
+
+.card, .fp-card, .bento-card {
+  min-width: 0;
+}
+
+@media (max-width: 1080px) {
+  .ig-member-hero-grid,
+  .ig-split-2-1,
+  .ig-split-trainer {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 1024px) {
+  #mobileMenuToggle,
+  #fpMobileToggle {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    height: 36px;
+  }
+
+  .app-shell, .fp-shell {
+    grid-template-columns: 1fr !important;
+    width: 100% !important;
+  }
+
+  .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+
+  .grid-2, .grid-3, .ig-split-1-1 {
+    grid-template-columns: 1fr !important;
+    gap: 16px !important;
+  }
+
+  .app-topbar, .fp-topbar {
+    padding: 8px 16px !important;
+    height: auto !important;
+    min-height: 58px !important;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .app-content, .fp-content-scroll {
+    padding: 18px 16px 36px !important;
+  }
+
+  .hero-floating-card {
+    position: relative !important;
+    bottom: auto !important;
+    left: auto !important;
+    margin-top: 14px;
+    width: 100%;
+  }
+
+  /* Collapse multi-column fixed sidebar/form inline grids cleanly on tablets & phones */
+  [style*="grid-template-columns: 340px"],
+  [style*="grid-template-columns: 320px"],
+  [style*="grid-template-columns: 360px"],
+  [style*="grid-template-columns: 280px"],
+  [style*="grid-template-columns: 1fr 320px"],
+  [style*="grid-template-columns: 2fr 1fr"],
+  [style*="grid-template-columns: 1.2fr 1fr"],
+  [style*="grid-template-columns: 1.4fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 768px) {
+  h1, .hero-display-title {
+    font-size: clamp(1.45rem, 6vw, 2.1rem) !important;
+    line-height: 1.15 !important;
+  }
+
+  h2, .section-title {
+    font-size: clamp(1.25rem, 5vw, 1.7rem) !important;
+  }
+
+  .kpi-value, .fp-kpi-val {
+    font-size: clamp(1.35rem, 5vw, 1.75rem) !important;
+  }
+
+  .container {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+
+  .section {
+    padding: 2.75rem 0 !important;
+  }
+
+  .hero {
+    min-height: auto !important;
+    padding: 2.5rem 0 2.75rem !important;
+  }
+
+  .navbar.public-nav {
+    height: 62px !important;
+    padding: 0 14px !important;
+  }
+
+  .nav-links-wrap {
+    top: 62px !important;
+  }
+
+  .navbar.public-nav .nav-actions .btn {
+    padding: 6px 10px !important;
+    font-size: 0.78rem !important;
+  }
+
+  .breadcrumb {
+    font-size: 0.8rem !important;
+  }
+
+  .user-profile-pill > div:nth-child(2) span {
+    display: none !important;
+  }
+
+  .card, .fp-card, .kpi-card, .fp-kpi, .bento-card {
+    padding: 16px !important;
+    border-radius: 14px !important;
+  }
+
+  .modal-overlay, .fp-modal-backdrop {
+    padding: 12px !important;
+  }
+
+  .modal-box {
+    width: 100% !important;
+    max-width: calc(100vw - 24px) !important;
+    padding: 18px !important;
+    border-radius: 16px !important;
+    max-height: 90dvh !important;
+  }
+
+  /* Prevent hardcoded inline search fields or auto-grids from overflowing phone viewports */
+  [style*="min-width: 260px"],
+  [style*="min-width: 280px"] {
+    min-width: 0 !important;
+    width: 100% !important;
+  }
+
+  [style*="minmax(320px"],
+  [style*="minmax(300px"],
+  [style*="minmax(290px"],
+  [style*="minmax(280px"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  [style*="grid-template-columns: 1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  .card:has(> table), .fp-card:has(> table), .table-responsive {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  table {
+    font-size: 0.8rem !important;
+  }
+
+  table th, table td {
+    padding: 9px 10px !important;
+    white-space: nowrap;
+  }
+
+  .flash-container {
+    top: 12px !important;
+    right: 12px !important;
+    left: 12px !important;
+  }
+
+  .flash-message {
+    padding: 11px 14px !important;
+    font-size: 0.82rem !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .ig-auth-topbar {
+    padding: 12px 16px;
+  }
+
+  .ig-auth-back-link span {
+    display: none;
+  }
+
+  .ig-auth-main {
+    padding: 8px 14px 28px;
+  }
+
+  .ig-auth-card {
+    padding: 22px 18px !important;
+    border-radius: 16px !important;
+  }
+
+  .ig-auth-grid-2 {
+    grid-template-columns: 1fr !important;
+    gap: 0 !important;
+  }
+
+  .grid-4, .ig-kpi-2x2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .app-topbar .btn-sm, .fp-topbar .btn-sm {
+    padding: 5px 9px !important;
+    font-size: 0.75rem !important;
+  }
+
+  .user-profile-pill > div:nth-child(2) {
+    display: none !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .grid-4, .ig-kpi-2x2 {
+    grid-template-columns: 1fr !important;
+  }
+
+  .ig-auth-card {
+    padding: 18px 14px !important;
+  }
+
+  .navbar.public-nav .nav-brand span {
+    font-size: 1.02rem !important;
+  }
+}
+

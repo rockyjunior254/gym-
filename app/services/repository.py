@@ -936,7 +936,7 @@ class GymRepository:
                 elif not isinstance(td, dict):
                     td = {}
                     t['trainer_details'] = td
-                t['bio'] = t.get('bio') or td.get('bio') or 'Dedicated athletic coach at Strakly Gym committed to member results.'
+                t['bio'] = t.get('bio') or td.get('bio') or "Dedicated athletic coach at Don's Fitness committed to member results."
                 t['specialisations'] = t.get('specialisations') or td.get('specialisations') or ['Strength & Conditioning']
                 t['certifications'] = t.get('certifications') or td.get('certifications') or 'Certified Coach'
             if not include_archived:
@@ -952,7 +952,7 @@ class GymRepository:
                     det = db_service.get_table('trainer_details').select('*').eq('id', t['id']).execute()
                     td = det.data[0] if det.data else {}
                     t['trainer_details'] = td
-                    t['bio'] = t.get('bio') or td.get('bio') or 'Dedicated athletic coach at Strakly Gym committed to member results.'
+                    t['bio'] = t.get('bio') or td.get('bio') or "Dedicated athletic coach at Don's Fitness committed to member results."
                     t['specialisations'] = t.get('specialisations') or td.get('specialisations') or ['Strength & Conditioning']
                     t['certifications'] = t.get('certifications') or td.get('certifications') or 'Certified Coach'
                 if not include_archived:
@@ -1038,7 +1038,7 @@ class GymRepository:
                 'id': trainer_id,
                 'trainer_number': f"TR-{str(uuid.uuid4().hex[:6]).upper()}",
                 'specialisations': specialisations or ['Strength & Conditioning'],
-                'bio': bio or 'Certified fitness coach at Strakly.'
+                'bio': bio or "Certified fitness coach at Don's Fitness."
             }).execute()
 
             return {
@@ -1460,7 +1460,7 @@ class GymRepository:
                         'id': user_id,
                         'trainer_number': f"TR-{str(uuid.uuid4().hex[:6]).upper()}",
                         'specialisations': ['Strength & Conditioning'],
-                        'bio': 'Certified fitness coach at Strakly.'
+                        'bio': "Certified fitness coach at Don's Fitness."
                     }).execute()
                 except Exception:
                     pass
@@ -1626,7 +1626,7 @@ class GymRepository:
                     'id': user_id,
                     'trainer_number': f"TR-{str(uuid.uuid4().hex[:6]).upper()}",
                     'specialisations': ['Strength & Conditioning'],
-                    'bio': 'Certified fitness coach at Strakly.'
+                    'bio': "Certified fitness coach at Don's Fitness."
                 }).execute()
 
             return {
@@ -2820,7 +2820,7 @@ class GymRepository:
         default_catalogue = [
             {
                 'id': 'd0f112ae-68c7-435c-9d91-005211026420',
-                'name': 'Strakly Heavy-Duty Lifting Belt',
+                'name': "Don's Fitness Heavy-Duty Lifting Belt",
                 'category': 'gear',
                 'description': 'IPF-compliant 10mm genuine leather lever lifting belt engineered for maximal bracing and stability.',
                 'price': 6500.00,
@@ -2834,9 +2834,9 @@ class GymRepository:
             },
             {
                 'id': '4dcfbe11-17a1-4589-9cda-d52479b83c24',
-                'name': 'Strakly Pro Performance Tee',
+                'name': "Don's Fitness Pro Performance Tee",
                 'category': 'apparel',
-                'description': 'Ultra-breathable sweat-wicking training tee featuring bold Strakly typography on the chest.',
+                'description': "Ultra-breathable sweat-wicking training tee featuring bold Don's Fitness typography on the chest.",
                 'price': 2500.00,
                 'currency': 'KES',
                 'stock_quantity': 35,
@@ -2848,7 +2848,7 @@ class GymRepository:
             },
             {
                 'id': 'ea8a2dd5-cf6f-421c-81b5-6098740a3547',
-                'name': 'Strakly Stainless Steel Shaker (750ml)',
+                'name': "Don's Fitness Stainless Steel Shaker (750ml)",
                 'category': 'accessories',
                 'description': 'Double-wall vacuum insulated matte black shaker bottle with leak-proof screw cap.',
                 'price': 1800.00,
@@ -2862,7 +2862,7 @@ class GymRepository:
             },
             {
                 'id': '360ccf59-15ea-416a-b136-adda078cc58e',
-                'name': 'Strakly Elite Gym Duffle Bag',
+                'name': "Don's Fitness Elite Gym Duffle Bag",
                 'category': 'gear',
                 'description': 'Waterproof gym duffle bag with isolated ventilated sneaker compartment and wet pouch.',
                 'price': 4200.00,
@@ -3539,7 +3539,7 @@ class GymRepository:
                 {
                     'id': 'demo-member-1',
                     'full_name': 'Oliver Bennett',
-                    'email': 'oliver@strakly.com',
+                    'email': 'oliver@donnsfitness.com',
                     'phone': '+254 700 123 456',
                     'avatar_url': '/static/images/placeholders/avatar-default.svg',
                     'goals': 'Hypertrophy & Olympic Lifting',
@@ -3932,7 +3932,7 @@ class GymRepository:
             return {
                 'id': trainer_id,
                 'full_name': 'Coach James Scott',
-                'email': 'coach@strakly.com',
+                'email': 'coach@donnsfitness.com',
                 'specialisations': ['Strength & Powerlifting', 'Hypertrophy'],
                 'bio': 'Specialises in maximal strength, barbell mechanics, and competition peaking protocols.',
                 'profile_status': 'approved',
@@ -4104,7 +4104,7 @@ class GymRepository:
                                 'specialisations': row.get('specialisations') or ['General Strength & Fitness'],
                                 'qualifications': row.get('qualifications') or '',
                                 'certifications': row.get('certifications') or 'Certified Coach',
-                                'bio': row.get('bio') or 'Dedicated athletic coach at Strakly Gym.',
+                                'bio': row.get('bio') or "Dedicated athletic coach at Don's Fitness.",
                                 'coaching_philosophy': row.get('coaching_philosophy') or 'Progressive athletic training.',
                                 'experience_years': row.get('experience_years', 3)
                             })
@@ -4326,7 +4326,7 @@ class GymRepository:
             {
                 'author_name': 'Brenda Wanjiku',
                 'author_title': 'Marathon & Strength Competitor',
-                'quote': 'Strakly is unlike any ordinary gym in Nairobi. The coaches treat your programming like elite athletic preparation. Transparent cash receipts and structured sessions keep everything professional.',
+                'quote': "Don's Fitness is unlike any ordinary gym in Nairobi. The coaches treat your programming like elite athletic preparation. Transparent cash receipts and structured sessions keep everything professional.",
                 'transformation_stat': '+12% Metabolic Stamina',
                 'rating': 5,
                 'avatar_url': '/static/images/placeholders/avatar-default.svg'

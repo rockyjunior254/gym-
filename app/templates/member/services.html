@@ -40,7 +40,7 @@
     {% if services %}
       <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px;">
         {% for s in services %}
-          <div class="card" style="padding: 22px; border-radius: 14px; background: #FFFFFF; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--border-line);">
+          <div class="card" style="padding: 22px; border-radius: 14px; background: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; justify-content: space-between; border: 1px solid var(--border-line);">
             <div>
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                 <span class="badge badge-lavender">FACILITY</span>
@@ -53,11 +53,20 @@
               </p>
             </div>
 
-            <button type="button" class="btn btn-primary" style="width: 100%; justify-content: center;"
-                    data-id="{{ s.id }}" data-name="{{ s.name }}"
-                    onclick="selectServiceForInquiry(this)">
-              Inquire / Book Consultation
-            </button>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <button type="button" class="btn btn-primary" style="width: 100%; justify-content: center;"
+                      data-id="{{ s.id }}" data-name="{{ s.name }}"
+                      onclick="selectServiceForInquiry(this)">
+                Inquire / Book Consultation
+              </button>
+              {% if (s.price_kes or s.price or 0)|float > 0 %}
+                <button type="button" class="btn btn-secondary btn-sm" style="width: 100%; justify-content: center;"
+                        onclick="openMpesaCheckoutModal({ reference_type: 'service', reference_id: '{{ s.id }}', title: '{{ s.name }}', amount: {{ (s.price_kes or s.price)|float }} })">
+                  <i data-lucide="smartphone" style="width: 14px; height: 14px;"></i>
+                  <span>Pay via M-Pesa (KES {{ "{:,.0f}".format((s.price_kes or s.price)|float) }})</span>
+                </button>
+              {% endif %}
+            </div>
           </div>
         {% endfor %}
       </div>

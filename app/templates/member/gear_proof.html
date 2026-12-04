@@ -27,13 +27,13 @@
   </div>
 
   <!-- Printable Voucher Card -->
-  <div class="card voucher-card" style="padding: 40px; background: #FFFFFF; border-radius: 16px; border: 1px solid var(--border-line); box-shadow: 0 4px 20px rgba(0,0,0,0.06);">
+  <div class="card voucher-card" style="padding: 40px; background: rgba(255, 255, 255, 0.04); border-radius: 16px; border: 1px solid var(--border-line); box-shadow: 0 4px 20px rgba(0,0,0,0.06);">
     
     <!-- Header -->
     <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #F3E8FF; padding-bottom: 24px; margin-bottom: 24px;">
       <div>
         <div style="font-family: var(--font-heading); font-size: 1.6rem; font-weight: 800; color: var(--primary-plum); letter-spacing: -0.02em;">
-          STRAKLY GYM
+          DONN'S FITNESS
         </div>
         <div style="font-size: 0.8rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 2px;">
           Equipment Borrowing Voucher &bull; Standard 72-Hour Loan
@@ -82,7 +82,7 @@
     </div>
 
     <!-- Athlete & Equipment Info Grid -->
-    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 18px; background: #FAF5FF; border-radius: 12px; margin-bottom: 24px;">
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 18px; background: rgba(166, 240, 56, 0.10); border-radius: 12px; margin-bottom: 24px;">
       <div>
         <div style="font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); text-transform: uppercase;">Athlete / Member</div>
         <div style="font-size: 1rem; font-weight: 800; color: var(--text-ink); margin-top: 2px;">
@@ -132,7 +132,7 @@
     </div>
 
     <!-- Terms & Instructions -->
-    <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 16px 18px; margin-bottom: 24px;">
+    <div style="background: rgba(255, 255, 255, 0.035); border: 1px solid rgba(255, 255, 255, 0.10); border-radius: 10px; padding: 16px 18px; margin-bottom: 24px;">
       <div style="font-size: 0.8rem; font-weight: 800; color: var(--text-ink); text-transform: uppercase; margin-bottom: 6px;">
         Borrower Responsibilities &amp; Care Terms
       </div>
@@ -146,7 +146,7 @@
     <!-- Verification Footer -->
     <div style="border-top: 1px dashed var(--border-line); padding-top: 18px; display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-muted);">
       <div>
-        Strakly Gym Management System &bull; Official Equipment Loan Voucher
+        Don's Fitness Management System &bull; Official Equipment Loan Voucher
       </div>
       <div style="font-family: monospace; font-size: 0.85rem; letter-spacing: 0.1em; color: var(--text-secondary);">
         *EQUIP-{{ reservation.id[:8].upper() }}*
@@ -163,7 +163,7 @@
     display: none !important;
   }
   body, main {
-    background: #FFFFFF !important;
+    background: rgba(255, 255, 255, 0.04) !important;
     margin: 0 !important;
     padding: 0 !important;
   }

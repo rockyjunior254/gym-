@@ -68,8 +68,8 @@
       </div>
     </div>
 
-    <div class="card" style="padding: 18px 20px; border-left: 4px solid #EC4899; display: flex; align-items: center; gap: 16px;">
-      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(236, 72, 153, 0.1); display: flex; align-items: center; justify-content: center; color: #EC4899; flex-shrink: 0;">
+    <div class="card" style="padding: 18px 20px; border-left: 4px solid var(--ig-accent); display: flex; align-items: center; gap: 16px;">
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(166, 240, 56, 0.12); display: flex; align-items: center; justify-content: center; color: var(--ig-accent); flex-shrink: 0;">
         <i data-lucide="dumbbell" style="width: 22px; height: 22px;"></i>
       </div>
       <div>
@@ -215,7 +215,7 @@
                           <input type="hidden" name="is_active" value="{{ 'false' if u.is_active else 'true' }}">
                           {% if u.is_active %}
                             <button type="submit" class="table-dropdown-item" onclick="return confirm('Suspend user access for {{ u.full_name }}?');">
-                              <i data-lucide="pause-circle" style="width: 14px; height: 14px; color: #D97706;"></i>
+                              <i data-lucide="pause-circle" style="width: 14px; height: 14px; color: #FCD34D;"></i>
                               <span>Suspend Access</span>
                             </button>
                           {% else %}
@@ -276,7 +276,7 @@
         <div class="grid-2">
           <div class="form-group">
             <label class="form-label" for="u_email">Email Address *</label>
-            <input type="email" id="u_email" name="email" class="form-control" placeholder="victor@strakly.com" required>
+            <input type="email" id="u_email" name="email" class="form-control" placeholder="victor@donnsfitness.com" required>
           </div>
 
           <div class="form-group">
@@ -442,7 +442,7 @@
     </div>
     <form id="deleteUserForm" method="POST" action="">
       <div style="display: flex; flex-direction: column; gap: 16px;">
-        <div style="background: #FFF1F2; border: 1px solid #FECDD3; border-radius: 8px; padding: 14px 16px; color: #9F1239;">
+        <div style="background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.35); border-radius: 8px; padding: 14px 16px; color: #FDA4AF;">
           <div style="font-weight: 800; font-size: 0.92rem; margin-bottom: 4px;">Caution: Irreversible Action</div>
           <div style="font-size: 0.82rem; line-height: 1.45;">
             You are about to permanently remove the user credentials and active profile for:

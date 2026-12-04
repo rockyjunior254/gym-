@@ -127,10 +127,11 @@ class AdminPortalTestCase(unittest.TestCase):
         self.assertNotIn(b'Locker #14', res_att.data, "Fake attendance Locker #14 must not be in attendance")
 
     def test_strakly_branding_in_views(self):
-        """Verify Strakly product branding is present across views."""
+        """Verify Don's Fitness product branding is present across views."""
         self.set_admin_session()
         res = self.client.get('/admin/dashboard')
-        self.assertIn(b'STRAKLY', res.data)
+        self.assertIn(b"DONN'S FITNESS", res.data)
+        self.assertIn(b'ironglass.css', res.data)
         self.assertNotIn(b'Levy Kirinya', res.data)
 
     def test_trainer_creation_workflow(self):

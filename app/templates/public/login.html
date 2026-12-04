@@ -1,4 +1,4 @@
-{% extends 'base_public.html' %}
+{% extends 'base_auth.html' %}
 
 {% block title %}Login | {{ gym_settings.gym_name }}{% endblock %}
 
@@ -12,61 +12,86 @@
 {% endblock %}
 
 {% block content %}
-<section class="section" style="min-height: 80vh; display: flex; align-items: center;">
-  <div class="container" style="max-width: 480px;">
-    <div class="card card-elevated" style="padding: 2.5rem;">
-      <div style="text-align: center; margin-bottom: 2rem;">
-        <img src="{{ url_for('static', filename='images/placeholders/gym-logo.svg') }}" alt="{{ gym_settings.gym_name }}" style="height: 48px; margin-bottom: 1rem;">
-        <h2>AUTHENTICATE</h2>
-        <p style="font-size: 0.9rem;">Sign in to access your portal.</p>
+<div class="ig-auth-container" style="max-width: 440px;">
+  <div class="ig-glass-panel ig-auth-card">
+    <div class="ig-auth-card-header">
+      <img src="{{ url_for('static', filename='images/placeholders/gym-logo.svg') }}" alt="{{ gym_settings.gym_name }}" class="ig-auth-logo">
+      <h1 class="ig-auth-title">Welcome back</h1>
+      <p class="ig-auth-subtitle">Sign in to access your portal.</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('public.login') }}" class="ig-auth-form">
+      <div class="form-group">
+        <label class="form-label" for="email">Email Address</label>
+        <input type="email" id="email" name="email" class="form-control" placeholder="athlete@donnsfitness.com" value="{{ email or '' }}" autocomplete="email" required>
       </div>
 
-      <form method="POST" action="{{ url_for('public.login') }}">
-        <div class="form-group">
-          <label class="form-label" for="email">Email Address</label>
-          <input type="email" id="email" name="email" class="form-control" placeholder="athlete@strakly.com" value="{{ email or '' }}" required>
+      <div class="form-group">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <label class="form-label" for="password" style="margin: 0;">Password</label>
+          <button type="button" onclick="toggleForgotPasswordHelp()" class="ig-auth-inline-link">Forgot password?</button>
         </div>
-
-        <div class="form-group">
-          <label class="form-label" for="password">Password</label>
-          <input type="password" id="password" name="password" class="form-control" placeholder="••••••••••••" required>
+        <div class="ig-password-wrap">
+          <input type="password" id="password" name="password" class="form-control" placeholder="••••••••••••" autocomplete="current-password" required>
+          <button type="button" class="ig-password-toggle" onclick="toggleAuthPassword('password', this)" aria-label="Show password">
+            <i data-lucide="eye" style="width: 16px; height: 16px;"></i>
+          </button>
         </div>
-
-        <!-- Role Hint selector for evaluation testing when Supabase credentials pending -->
-        {% if not is_supabase_configured %}
-          <div class="form-group" style="background: rgba(245, 158, 11, 0.08); border: 1px dashed var(--color-warning); padding: 1rem; border-radius: var(--radius-sm); margin: 1.5rem 0;">
-            <label class="form-label" style="color: var(--color-warning);">PORTAL ROLE TESTING (SUPABASE PENDING)</label>
-            <select name="role_hint" class="form-control" style="background: var(--bg-card);">
-              <option value="admin">Administrator / Gym Owner Portal</option>
-              <option value="trainer">Trainer Portal (Coach Marcus)</option>
-              <option value="member">Member Portal (Coached & Self-Guided)</option>
-            </select>
-            <p style="font-size: 0.8rem; margin: 0.5rem 0 0; color: var(--text-muted);">
-              When Supabase credentials are configured in .env, authentication authenticates directly against auth.users.
-            </p>
-          </div>
-        {% endif %}
-
-        <!-- Cloudflare Turnstile Verification Widget (Implicit Rendering) -->
-        <div class="form-group" style="margin: 1.25rem 0; display: flex; justify-content: center; min-height: 65px;">
-          <div
-              class="cf-turnstile"
-              data-sitekey="{{ turnstile_site_key }}"
-              data-theme="light"
-              data-size="normal"
-              data-action="login"
-              data-retry="auto"
-              data-retry-interval="1000">
-          </div>
-        </div>
-
-        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 0.5rem;">LOG IN</button>
-      </form>
-
-      <div style="text-align: center; margin-top: 1.5rem; border-top: 1px solid var(--border-subtle); padding-top: 1rem;">
-        <p style="font-size: 0.9rem;">New athlete? <a href="{{ url_for('public.register') }}" style="color: var(--primary-plum); text-decoration: none; font-weight: bold;">Create Member Account</a></p>
       </div>
+
+      <!-- Inline Forgot Password Guidance (Preserves Existing Admin Reset Workflow) -->
+      <div id="forgotPasswordHelp" style="display: none; background: rgba(166, 240, 56, 0.08); border: 1px solid rgba(166, 240, 56, 0.25); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: 0.8rem; color: var(--ig-text-secondary); line-height: 1.45;">
+        Need a password reset? Contact the Don's Fitness reception desk or an administrator at <strong style="color: var(--ig-text-primary);">{{ gym_settings.email }}</strong> to reset your account credentials safely.
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+        <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.82rem; color: var(--ig-text-secondary);">
+          <input type="checkbox" name="remember_me" value="1" style="width: 16px; height: 16px; accent-color: var(--ig-accent);">
+          <span>Keep me signed in</span>
+        </label>
+      </div>
+
+      <!-- Role Hint selector for evaluation testing when Supabase credentials pending -->
+      {% if not is_supabase_configured %}
+        <div class="form-group" style="background: rgba(245, 158, 11, 0.09); border: 1px dashed rgba(245, 158, 11, 0.4); padding: 12px; border-radius: 10px; margin-bottom: 14px;">
+          <label class="form-label" style="color: #FCD34D; font-size: 0.74rem;">PORTAL ROLE TESTING (SUPABASE PENDING)</label>
+          <select name="role_hint" class="form-control">
+            <option value="admin">Administrator / Gym Owner Portal</option>
+            <option value="trainer">Trainer Portal (Coach Marcus)</option>
+            <option value="member">Member Portal (Coached &amp; Self-Guided)</option>
+          </select>
+          <p style="font-size: 0.75rem; margin: 6px 0 0; color: var(--ig-text-muted);">
+            When Supabase credentials are configured in .env, authentication verifies directly against auth.users.
+          </p>
+        </div>
+      {% endif %}
+
+      <!-- Cloudflare Turnstile Verification Widget (Implicit Rendering) -->
+      <div class="form-group ig-turnstile-wrap">
+        <div
+            class="cf-turnstile"
+            data-sitekey="{{ turnstile_site_key }}"
+            data-theme="dark"
+            data-size="flexible"
+            data-action="login"
+            data-retry="auto"
+            data-retry-interval="1000">
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg" style="width: 100%;">LOG IN</button>
+    </form>
+
+    <div class="ig-auth-footer-links">
+      <p>New athlete? <a href="{{ url_for('public.register') }}">Create Member Account</a></p>
     </div>
   </div>
-</section>
+</div>
+
+<script>
+  function toggleForgotPasswordHelp() {
+    const el = document.getElementById('forgotPasswordHelp');
+    if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
+  }
+</script>
 {% endblock %}
